@@ -1,14 +1,14 @@
 /**
  * The 2D blueprint: what ?gl=0, software renderers, and no-WebGL devices
  * get. A dimensioned drawing of the same nine-segment sting the 3D scene
- * casts — hexagonal segments on the tail arc, not a placeholder icon.
+ * casts — tapered vertebrae with collar seams on the tail arc, blade at the tip.
  */
 const ARC: [number, number][] = [
   [392, 420], [402, 330], [380, 238], [322, 158], [238, 104],
   [146, 96], [76, 132], [42, 196],
 ];
 
-function segments(): { points: string; lamp: boolean }[] {
+function segments(): { cx: number; cy: number; rx: number; ry: number; deg: number; lamp: boolean }[] {
   const pts: [number, number][] = [];
   for (let i = 0; i <= 90; i++) {
     const t = (i / 90) * (ARC.length - 1);
@@ -21,12 +21,11 @@ function segments(): { points: string; lamp: boolean }[] {
     const c = pts[Math.round(((i + 0.5) / 9) * 90)];
     const n = pts[Math.min(90, Math.round(((i + 0.5) / 9) * 90) + 4)];
     const ang = Math.atan2(n[1] - c[1], n[0] - c[0]);
-    const r = 34 - i * 2.6;
-    const points = Array.from({ length: 6 }, (_, k) => {
-      const a = ang + (k / 6) * Math.PI * 2 + i * 0.21;
-      return `${(c[0] + Math.cos(a) * r).toFixed(1)},${(c[1] + Math.sin(a) * r).toFixed(1)}`;
-    }).join(" ");
-    return { points, lamp: i === 8 };
+    const ry = 30 * Math.pow(0.42, i / 8) + 4;
+    return {
+      cx: c[0], cy: c[1], rx: ry * 1.55, ry,
+      deg: (ang * 180) / Math.PI, lamp: i === 8,
+    };
   });
 }
 
@@ -43,8 +42,14 @@ export default function Fallback2D({ reason }: { reason: string }) {
       <circle cx="230" cy="250" r="205" className="fb-dim" />
       <circle cx="230" cy="250" r="205" className="fb-dim fb-dim--faint" strokeDasharray="3 7" transform="rotate(12 230 250)" />
       {segments().map((s, i) => (
-        <polygon key={i} points={s.points} className={s.lamp ? "fb-seg fb-seg--lamp" : "fb-seg"} />
+        <g key={i} transform={`rotate(${s.deg} ${s.cx} ${s.cy})`}>
+          <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry}
+            className={s.lamp ? "fb-seg fb-seg--lamp" : "fb-seg"} />
+          <line x1={s.cx - s.rx * 0.45} y1={s.cy - s.ry} x2={s.cx - s.rx * 0.45} y2={s.cy + s.ry}
+            className={s.lamp ? "fb-dim fb-seg--lamp" : "fb-dim"} />
+        </g>
       ))}
+      <polygon points="42,196 8,238 34,214" className="fb-seg fb-seg--lamp" />
       <g className="fb-dim">
         <line x1="42" y1="478" x2="440" y2="478" />
         <line x1="42" y1="470" x2="42" y2="486" />

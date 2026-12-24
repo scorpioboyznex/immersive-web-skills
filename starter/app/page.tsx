@@ -1,8 +1,9 @@
 "use client";
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { newDragState, type Tier } from "@/components/Arena";
+import Demo from "@/components/Demos";
 import Fallback2D from "@/components/Fallback2D";
 import { useMotionPrefs } from "@/components/motion-context";
 import { detectGl } from "@/lib/motion";
@@ -29,42 +30,38 @@ const TIERS: { label: string; name: string }[] = [
   { label: "T4", name: "molten" },
 ];
 
-/** Station entrances vary by composition (impeccable: never one identical
- *  entrance on every section). Transform and opacity only. */
-const ENTRANCES = [
-  { x: -56, y: 0 }, { x: 56, y: 0 }, { x: 0, y: 64 },
-  { x: -40, y: 40 }, { x: 0, y: 80 },
-] as const;
-
 export default function Page() {
   const [active, setActive] = useState(0);
-  const [tier, setTier] = useState<Tier>(2);
+  /* AUDIT1 CRITICAL: highlight lagged the material by one click because the
+     heavy material commit blocked the paint of the selected state. The UI
+     tier now flips instantly; the render tier follows two frames later. */
+  const [tierUi, setTierUi] = useState<Tier>(2);
+  const [tierRender, setTierRender] = useState<Tier>(2);
   const [copied, setCopied] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
   const drag = useRef(newDragState());
   const grab = useRef<{ x: number; t: number; samples: { x: number; t: number }[] } | null>(null);
-  const { paused, togglePaused } = useMotionPrefs();
-  const reduced = useReducedMotion() ?? false;
+  const { paused, togglePaused, reduced } = useMotionPrefs();
   const frozen = paused || reduced;
 
   useEffect(() => {
     setGl(detectGl(window.location.search).mode === "webgl");
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => {
-        if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i));
-      }),
-      { rootMargin: "-45% 0px" },
-    );
-    document.querySelectorAll("[data-i]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
   }, []);
 
-  const cmd = "npx skills add scorpioboyznex/immersive-web-skills";
+  useEffect(() => {
+    if (tierUi === tierRender) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setTierRender(tierUi));
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+  }, [tierUi, tierRender]);
 
-  /* Drag anywhere in the hero. The text layer is pointer-events:none, so the
-   * headline can never be selected or block the gesture; only real controls
-   * take events. Velocity is sampled and handed to the scene on release. */
+  const cmd = "npx skills add scorpioboyznex/immersive-web-skills";
+  const skill = SKILLS[active];
+
   const onDown = (e: React.PointerEvent) => {
+    if (!gl) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     grab.current = { x: e.clientX, t: performance.now(), samples: [{ x: e.clientX, t: performance.now() }] };
     drag.current.dragging = true;
@@ -97,10 +94,9 @@ export default function Page() {
 
   return (
     <main>
-      <noscript><style>{".station article{opacity:1!important;transform:none!important}"}</style></noscript>
       <div className="arena" aria-hidden>
         {gl === true
-          ? <Arena tier={tier} active={active} frozen={frozen} drag={drag} />
+          ? <Arena tier={tierRender} active={active} frozen={frozen} drag={drag} />
           : gl === false
             ? <div className="fallback-wrap"><Fallback2D reason="WebGL off" /></div>
             : null}
@@ -110,8 +106,12 @@ export default function Page() {
 
       <header className="top">
         <span className="wordmark">Scorpio Boyz Nex</span>
-        <button type="button" className="pause" onClick={togglePaused} aria-pressed={paused}>
-          {paused ? "Resume motion" : "Pause motion"}
+        <button
+          type="button" className="pause" onClick={togglePaused}
+          aria-pressed={frozen} disabled={reduced}
+          title={reduced ? "Your system asks for reduced motion" : undefined}
+        >
+          {reduced ? "Motion reduced by system" : paused ? "Resume motion" : "Pause motion"}
         </button>
       </header>
 
@@ -128,6 +128,11 @@ export default function Page() {
           <span className="fig-line" />
           fig. 01, the sting. Nine segments, one per skill.
         </p>
+        {gl && (
+          <div className="dim" aria-hidden>
+            <span className="dim-label">arc, 9 segments, blade</span>
+          </div>
+        )}
         <div className="hero-copy">
           <motion.h1
             initial={reduced ? false : { opacity: 0, y: 28 }}
@@ -143,70 +148,73 @@ export default function Page() {
             transition={{ duration: 0.8, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
           >
             Nine lean skills teach any AI to art-direct, build, and audit an
-            immersive site. This page is the proof. Drag the sting apart,
-            then switch its render tier.
+            immersive site. This page is the proof.{" "}
+            {gl === false
+              ? "3D is off here, so the sting is drawn as a blueprint and every word still reads."
+              : "Drag the sting apart, then switch its render tier."}
           </motion.p>
-          <div className="tiers" role="tablist" aria-label="Render tier">
+          <div className="tiers" role="group" aria-label="Render tier">
             {TIERS.map((t, i) => (
               <button
                 key={t.label}
                 type="button"
-                role="tab"
-                aria-selected={tier === i}
-                className={tier === i ? "on" : ""}
-                onClick={() => setTier(i as Tier)}
+                aria-pressed={tierUi === i}
+                disabled={gl === false}
+                className={gl !== false && tierUi === i ? "on" : ""}
+                onClick={() => setTierUi(i as Tier)}
               >
                 <span className="tier-label">{t.label}</span>
                 <span className="tier-name">{t.name}</span>
               </button>
             ))}
           </div>
-          <p className="readout">
-            tier {TIERS[tier].label} {TIERS[tier].name}, dpr capped 1.75,
-            pause and ?gl=0 always available
+          <p className="readout" aria-live="polite">
+            {gl === false
+              ? "3D off, blueprint shown. Tier switcher disabled, nothing to render."
+              : `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name}, dpr capped 1.75, pause and ?gl=0 always available`}
           </p>
         </div>
       </section>
 
-      <section className="index-wrap" aria-label="The nine skills">
-        <h2 className="index-title">The nine skills</h2>
-        <nav className="index">
-          {SKILLS.map((s, i) => (
-            <a
-              key={s.name}
-              href={`#s${i}`}
-              onMouseEnter={() => setActive(i)}
-              onFocus={() => setActive(i)}
-              className={active === i ? "on" : ""}
-            >
-              <span className="index-num">{String(i + 1).padStart(2, "0")}</span>
-              <span className="index-name">{s.name}</span>
-              <span className="index-spec">{s.spec}</span>
-            </a>
-          ))}
-        </nav>
+      {/* One bench instead of an index plus nine repeated stations: pick a
+          skill, its segment lights on the sting, the bench runs it live. */}
+      <section className="bench" aria-label="The nine skills, demonstrated">
+        <div className="bench-head">
+          <h2>Nine skills, one bench.</h2>
+          <p>Select a skill. Its segment lights on the sting, and the bench runs the skill instead of describing it twice.</p>
+        </div>
+        <div className="bench-grid">
+          <div className="index" role="group" aria-label="Choose a skill">
+            {SKILLS.map((s, i) => (
+              <button
+                key={s.name}
+                type="button"
+                aria-pressed={active === i}
+                className={active === i ? "on" : ""}
+                onClick={() => setActive(i)}
+                onFocus={() => setActive(i)}
+              >
+                <span className="index-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="index-name">{s.name}</span>
+                <span className="index-spec">{s.spec}</span>
+              </button>
+            ))}
+          </div>
+          <article className="demo-panel" aria-live="polite">
+            <div className="demo-head">
+              <span className="demo-num" aria-hidden>{String(active + 1).padStart(2, "0")}</span>
+              <div>
+                <h3>{skill.name}</h3>
+                <p className="demo-desc">{skill.desc}</p>
+              </div>
+            </div>
+            <div className="demo-body" key={active}>
+              <Demo index={active} gl={gl} frozen={frozen} />
+            </div>
+            <p className="demo-spec">{skill.spec}</p>
+          </article>
+        </div>
       </section>
-
-      {SKILLS.map((s, i) => {
-        const v = i % 5;
-        const from = ENTRANCES[v];
-        return (
-          <section key={s.name} id={`s${i}`} data-i={i} className={`station v${v}`}>
-            <motion.article
-              initial={reduced ? false : { opacity: 0, x: from.x, y: from.y }}
-              whileInView={{ opacity: 1, x: 0, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <span className="ghost" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
-              <p className="station-num">Skill {i + 1} of 9</p>
-              <h2>{s.name}</h2>
-              <p className="station-desc">{s.desc}</p>
-              <p className="station-spec">{s.spec}</p>
-            </motion.article>
-          </section>
-        );
-      })}
 
       <section className="ship">
         <h2>Install it into your AI.</h2>
@@ -222,7 +230,10 @@ export default function Page() {
       </section>
 
       <footer className="install">
-        <code>{cmd}</code>
+        <code>
+          <span>npx skills add </span>
+          <span>scorpioboyznex/immersive-web-skills</span>
+        </code>
         <button
           type="button"
           onClick={() => {
