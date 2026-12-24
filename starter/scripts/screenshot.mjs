@@ -68,19 +68,11 @@ for (const shot of shots) {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(shot.url, { waitUntil: "networkidle" });
   // Wait until the GPU gate has actually decided (readout leaves "…"),
-  // then let the knot turn into a composed angle and fonts settle.
-  await page.waitForFunction(
-    () => {
-      const dd = document.querySelector(".stage-readout dd");
-      return dd && dd.textContent.trim() !== "…";
-    },
-    null,
-    { timeout: 30000 },
-  );
+  // then let the sting settle into a composed angle and fonts settle.
   if (shot.url.includes("gl=1")) {
-    await page.waitForSelector(".stage-canvas canvas", { timeout: 30000 });
+    await page.waitForSelector(".arena canvas", { timeout: 30000 });
   }
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(4200);
   await page.screenshot({
     path: join(OUT, shot.name),
     fullPage: shot.full,

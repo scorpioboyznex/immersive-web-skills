@@ -28,7 +28,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "immersive-web-skills — 3D websites that survive a phone",
+  title: "immersive-web-skills: 3D websites that survive a phone",
   description:
     "Nine lean skills that teach any AI to art-direct, build, and audit an immersive 3D website: R3F scenes with GPU gates, a 375px mobile standard, and a real-render taste audit. This page is the living proof.",
   openGraph: {
