@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# AI crawlers: the machine-readable summary lives at /llms.txt
