@@ -1,6 +1,6 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, MeshReflectorMaterial, MeshTransmissionMaterial } from "@react-three/drei";
+import { Environment, Lightformer, MeshReflectorMaterial } from "@react-three/drei";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 
@@ -68,14 +68,19 @@ function useStingGeometry() {
 
 function SegmentMaterial({ tier, tip = false }: { tier: Tier; tip?: boolean }) {
   switch (tier) {
-    case 0: return <meshBasicMaterial wireframe color={tip ? LAMP : STEEL} />;
+    case 0: return <meshBasicMaterial wireframe color={tip ? LAMP : "#c3d2e6"} />;
     case 1: return (
       <meshStandardMaterial color={tip ? LAMP : "#46536a"} roughness={0.85} metalness={0.05} />);
     case 3: return (
-      <MeshTransmissionMaterial
-        color={tip ? "#9ec5ff" : "#c7d6ee"} transmission={0.9} thickness={1.2}
-        roughness={0.16} ior={1.45} samples={4} resolution={256}
-        attenuationColor="#1d4ed8" attenuationDistance={1.8} />);
+      // Glass, visibly not chrome: see-through pale body, hard clearcoat
+      // rim, iridescent skin. Deliberately NOT MeshTransmissionMaterial:
+      // its FBO pass costs seconds per frame on software renderers and
+      // starved the tier switch itself (AUDIT2 T0 never rendered).
+      <meshPhysicalMaterial
+        color={tip ? "#bcd7ff" : "#a9c6ee"} transparent opacity={0.34}
+        roughness={0.06} metalness={0} clearcoat={1} clearcoatRoughness={0.08}
+        envMapIntensity={2.4} iridescence={0.65} iridescenceIOR={1.3}
+        emissive="#123a7a" emissiveIntensity={tip ? 0.55 : 0.22} depthWrite={false} />);
     case 4: return (
       // Molten obsidian, not blue plastic: near-black body, iridescent
       // skin, heat only in the seams and the blade (glow well under 10%).
@@ -97,7 +102,7 @@ function CollarMaterial({ tier, on }: { tier: Tier; on: boolean }) {
   return (
     <meshStandardMaterial
       color={lit ? "#1d4ed8" : "#2a3648"} roughness={0.35} metalness={0.8}
-      emissive={LAMP} emissiveIntensity={tier === 4 ? 1.7 : on ? 0.75 : 0} />);
+      emissive={LAMP} emissiveIntensity={tier === 4 ? 1.7 : tier === 3 ? 0.95 : on ? 0.75 : 0} />);
 }
 
 function Sting({ tier, active, frozen, drag }: {
@@ -125,7 +130,7 @@ function Sting({ tier, active, frozen, drag }: {
     group.current.rotation.y = THREE.MathUtils.damp(
       group.current.rotation.y, idleYaw + parX + d.rotY, 6, step);
     group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, parY, 6, step);
-    group.current.position.y = (mobile ? 1.66 : 0.02) + (frozen ? 0 : Math.sin(t * 0.65) * 0.045);
+    group.current.position.y = (mobile ? 1.48 : 0.02) + (frozen ? 0 : Math.sin(t * 0.65) * 0.045);
 
     segRefs.current.forEach((child, i) => {
       const seg = segments[i];
@@ -141,7 +146,7 @@ function Sting({ tier, active, frozen, drag }: {
 
   return (
     <>
-      <group ref={group} scale={mobile ? 0.5 : 0.92} position={[mobile ? -0.05 : 1.58, mobile ? 1.66 : 0.02, 0]}>
+      <group ref={group} scale={mobile ? 0.5 : 0.92} position={[mobile ? -0.05 : 1.58, mobile ? 1.48 : 0.02, 0]}>
         {segments.map((seg, i) => (
           <group
             key={i}
@@ -149,29 +154,29 @@ function Sting({ tier, active, frozen, drag }: {
             position={seg.pos}
             quaternion={seg.quat}
           >
-            <mesh geometry={seg.geo}>
+            <mesh key={`seg-${tier}`} geometry={seg.geo}>
               <SegmentMaterial tier={tier} />
             </mesh>
             {/* Machined collar seam at the swell of each vertebra. */}
-            <mesh position={[0, -seg.len * 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh key={`col-${tier}`} position={[0, -seg.len * 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[seg.r * 0.97, Math.max(0.008, seg.r * 0.045), 10, 36]} />
               <CollarMaterial tier={tier} on={i === active} />
             </mesh>
           </group>
         ))}
         {/* The blade: flattened, long, fine. */}
-        <mesh position={tipPos} quaternion={tipQuat} scale={[1, 1, 0.3]}>
+        <mesh key={`blade-${tier}`} position={tipPos} quaternion={tipQuat} scale={[1, 1, 0.3]}>
           <coneGeometry args={[0.135, 1.18, 30]} />
           <SegmentMaterial tier={tier} tip />
         </mesh>
         {/* Tapered stem into a thin plinth disc. */}
         <mesh position={[1.74, -1.92, 0]}>
           <cylinderGeometry args={[0.12, 0.3, 0.52, 36]} />
-          <meshStandardMaterial color="#1a2434" roughness={0.38} metalness={0.85} />
+          {tier === 0 ? <meshBasicMaterial wireframe color="#5a6d8f" /> : <meshStandardMaterial color="#1a2434" roughness={0.38} metalness={0.85} />}
         </mesh>
         <mesh position={[1.74, -2.2, 0]}>
           <cylinderGeometry args={[0.88, 0.99, 0.09, 56]} />
-          <meshStandardMaterial color="#111927" roughness={0.3} metalness={0.9} />
+          {tier === 0 ? <meshBasicMaterial wireframe color="#5a6d8f" /> : <meshStandardMaterial color="#111927" roughness={0.3} metalness={0.9} />}
         </mesh>
         <mesh position={[1.74, -2.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.7, 0.011, 8, 72]} />
@@ -179,14 +184,14 @@ function Sting({ tier, active, frozen, drag }: {
         </mesh>
       </group>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[mobile ? 0 : 1.58, -2.26, 0]}>
+      <mesh visible={tier !== 0} rotation={[-Math.PI / 2, 0, 0]} position={[mobile ? 0 : 1.58, -2.26, 0]}>
         <circleGeometry args={[mobile ? 3.2 : 4.4, 64]} />
-        <MeshReflectorMaterial
+        {tier === 0 ? <meshBasicMaterial color="#0a0e14" /> : <MeshReflectorMaterial
           blur={[240, 60]} resolution={mobile ? 512 : 1024} mixBlur={0.94}
           mixStrength={8} roughness={0.94} depthScale={1}
           minDepthThreshold={0.4} maxDepthThreshold={1.3}
           color="#0c1320" metalness={0.5} mirror={0.45}
-        />
+        />}
       </mesh>
       {/* Ruled measurement rings on the table, replacing the grid. */}
       {[1.7, 2.7].map((r) => (
@@ -217,7 +222,7 @@ export default function Arena({ tier, active, frozen, drag }: {
       }}
       aria-hidden
     >
-      <fog attach="fog" args={["#05070d", 10, 19]} />
+      <fog attach="fog" args={["#0a0e14", 10, 19]} />
       <ambientLight intensity={0.5} />
       <directionalLight position={[4.5, 6.5, 4]} intensity={3} color="#f4f8ff" />
       <pointLight position={[-6.5, 3, -3.5]} intensity={26} color={LAMP} />

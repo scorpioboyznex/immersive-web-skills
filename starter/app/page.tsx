@@ -37,7 +37,9 @@ export default function Page() {
      tier now flips instantly; the render tier follows two frames later. */
   const [tierUi, setTierUi] = useState<Tier>(2);
   const [tierRender, setTierRender] = useState<Tier>(2);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [scrolled, setScrolled] = useState(false);
+  const [barHidden, setBarHidden] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
   const drag = useRef(newDragState());
   const grab = useRef<{ x: number; t: number; samples: { x: number; t: number }[] } | null>(null);
@@ -48,13 +50,34 @@ export default function Page() {
     setGl(detectGl(window.location.search).mode === "webgl");
   }, []);
 
+  /* Header gets a material once content scrolls under it (AUDIT2: the
+     transparent fixed header collided with bench text). The install bar
+     steps aside while scrolling down so it never eats the bench, and
+     returns on scroll up, at the top, and at the page end. */
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrolled(y > 24);
+      if (y < 80 || y > max - 120) setBarHidden(false);
+      else if (y > lastY + 6) setBarHidden(true);
+      else if (y < lastY - 6) setBarHidden(false);
+      lastY = y;
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useEffect(() => {
     if (tierUi === tierRender) return;
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => setTierRender(tierUi));
-    });
-    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+    // Timeout, not double-rAF: a heavy frame (software renderer, glass)
+    // can starve rAF for seconds and the material never followed the
+    // label (AUDIT2: T0 read wireframe, rendered chrome). 60ms still
+    // lets the highlight paint first.
+    const id = window.setTimeout(() => setTierRender(tierUi), 60);
+    return () => window.clearTimeout(id);
   }, [tierUi, tierRender]);
 
   const cmd = "npx skills add scorpioboyznex/immersive-web-skills";
@@ -104,7 +127,7 @@ export default function Page() {
       <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />
 
-      <header className="top">
+      <header className={scrolled ? "top scrolled" : "top"}>
         <span className="wordmark">Scorpio Boyz Nex</span>
         <button
           type="button" className="pause" onClick={togglePaused}
@@ -169,9 +192,14 @@ export default function Page() {
             ))}
           </div>
           <p className="readout" aria-live="polite">
-            {gl === false
-              ? "3D off, blueprint shown. Tier switcher disabled, nothing to render."
-              : `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name}, dpr capped 1.75, pause and ?gl=0 always available`}
+            {gl === false ? (
+              "3D off, blueprint shown. Tier switcher disabled, nothing to render."
+            ) : (
+              <>
+                tier {TIERS[tierUi].label} {TIERS[tierUi].name}, dpr capped 1.75,
+                pause and <span className="nowrap">?gl=0</span> always available
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -229,20 +257,28 @@ export default function Page() {
         </a>
       </section>
 
-      <footer className="install">
+      <footer className={barHidden ? "install hidden" : "install"}>
         <code>
           <span>npx skills add </span>
           <span>scorpioboyznex/immersive-web-skills</span>
         </code>
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(cmd);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
+          aria-live="polite"
+          onClick={async () => {
+            // "Copied" only after the clipboard actually accepted it
+            // (AUDIT2: label lied when writeText was denied).
+            try {
+              if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+              await navigator.clipboard.writeText(cmd);
+              setCopyState("copied");
+            } catch {
+              setCopyState("failed");
+            }
+            window.setTimeout(() => setCopyState("idle"), 2400);
           }}
         >
-          {copied ? "Copied" : "Copy"}
+          {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
         </button>
       </footer>
     </main>

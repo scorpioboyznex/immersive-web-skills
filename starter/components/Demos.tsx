@@ -88,12 +88,25 @@ function ShaderDemo({ frozen }: { frozen: boolean }) {
     const ctx = canvas.getContext("webgl");
     if (!ctx) return;
     const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+    // The sting itself as an SDF: a tapered arc in polar space, nine
+    // segment grooves, one lamp sweeping the collar seams. Authored for
+    // this product, not a generic ring field (AUDIT2).
     const fs = `precision mediump float;uniform vec2 r;uniform float t;
+      float seg(float a){return smoothstep(.0,.06,abs(fract(a*9.)-.5)-.44);}
       void main(){vec2 uv=(gl_FragCoord.xy*2.-r)/min(r.x,r.y);
-      float d=length(uv-vec2(sin(t*.4)*.35,cos(t*.3)*.2));
-      float rings=smoothstep(.92,1.,sin(d*9.-t*1.4)*.5+.5);
-      float core=smoothstep(.55,.0,d);
-      vec3 col=vec3(.02,.04,.08)+vec3(.18,.49,.96)*(rings*.34+core*.7);
+      uv.x*=.62;vec2 c=vec2(.1,-.55);vec2 d=uv-c;
+      float rad=length(d);float ang=atan(d.y,d.x);
+      float uu=(ang-.12)/2.45;float u=clamp(uu,0.,1.);float inr=step(0.,uu)*step(uu,1.);
+      float thick=mix(.30,.035,pow(u,.8));
+      float body=smoothstep(thick,thick-.03,abs(rad-.92))*inr;
+      float groove=seg(u);
+      float sweep=.55+.45*sin(t*.9-u*6.28);
+      float seam=(1.-groove)*body;
+      float blade=smoothstep(.045,.0,abs(rad-.92))*smoothstep(.96,1.,u)*inr;
+      vec3 col=vec3(.035,.055,.09);
+      col+=vec3(.10,.16,.26)*body*(.35+.65*groove);
+      col+=vec3(.18,.49,.96)*(seam*sweep*.9+blade*.8);
+      col+=vec3(.55,.72,1.)*pow(body,6.)*.18;
       gl_FragColor=vec4(col,1.);}`;
     const sh = (type: number, src: string) => {
       const s = ctx.createShader(type)!;
@@ -125,10 +138,10 @@ function ShaderDemo({ frozen }: { frozen: boolean }) {
   return (
     <div>
       <canvas ref={ref} width={640} height={300} className="demo-shader"
-        role="img" aria-label="Live fragment shader: blue interference rings from one light source" />
+        role="img" aria-label="Live fragment shader: the nine-segment sting drawn as a signed distance field, lamp sweeping its seams" />
       <p className="demo-note">
-        A real fragment shader, compiled in your browser. Two uniforms: resolution
-        and time. {frozen ? "Frozen at a composed frame, motion is off." : "Pause motion above and it holds a composed frame."}
+        A real fragment shader, compiled in your browser: the sting as a
+        signed distance field, nine grooves, one lamp. Two uniforms. {frozen ? "Frozen at a composed frame, motion is off." : "Pause motion above and it holds a composed frame."}
       </p>
     </div>
   );
@@ -167,9 +180,11 @@ function MobileDemo() {
   return (
     <div className="demo-mobile">
       <div className={shrunk ? "phone shrunk" : "phone"} aria-hidden>
-        <span className="phone-head">A 3D website that survives a phone</span>
-        <span className="phone-line" /><span className="phone-line short" />
-        <span className="phone-target">{shrunk ? "19px" : "44px target"}</span>
+        <span className="phone-mark">Scorpio Boyz Nex</span>
+        <span className="phone-head">A 3D website that survives a phone.</span>
+        <span className="phone-tiers"><i>T0</i><i>T1</i><i className="on">T2</i><i>T3</i><i>T4</i></span>
+        <span className="phone-read">tier T2 chrome, dpr capped 1.75</span>
+        <span className="phone-target">{shrunk ? "19px" : "Copy install command"}</span>
       </div>
       <div>
         <button type="button" className="demo-btn" aria-pressed={shrunk} onClick={() => setShrunk(!shrunk)}>
@@ -206,9 +221,10 @@ function AuditDemo() {
 }
 
 function DesignDemo() {
+  // Exact DESIGN.md tokens: five colours, one accent (AUDIT2 hex drift).
   const tokens = [
-    ["--ink", "#05070d"], ["--paper", "#e8ecf2"], ["--steel", "#9aa7ba"],
-    ["--rule", "#22304a"], ["--lamp", "#2e7cf6"],
+    ["--ink", "#0A0E14"], ["--paper", "#E8ECF2"], ["--steel", "#8B98AB"],
+    ["--rule", "#1E2836"], ["--panel", "#0E141E"], ["--lamp", "#2E7CF6"],
   ] as const;
   return (
     <div>

@@ -70,8 +70,8 @@ Contrast: paper on ink ≈ 14:1, steel on ink ≈ 6.4:1, lamp on ink ≈ 4.6:1
 | Sting idle | slow turn, 0.12 rad/s, pointer parallax ±0.18 rad | continuous, lerped |
 | Hero copy in | rise 12px + fade, staggered 60ms | 700ms cubic-bezier(.22,1,.36,1) |
 | Index row hover | numeral turns lamp-blue only; selection ground never doubles | 160ms ease-out |
-| Tier switch | highlight flips instantly; material follows two frames later | 0ms / 2 frames |
-| Copy command | label swaps to "Copied", lamp underline sweep | 200ms |
+| Tier switch | highlight flips instantly; material follows 60ms later (timeout, never rAF: a heavy frame must not starve the switch) | 0ms / 60ms |
+| Copy command | label swaps to "Copied" only after the clipboard accepts it, "Copy failed" otherwise | 200ms |
 | Pause / reduced-motion | sting freezes at a composed angle, copy static | immediate |
 One gate for all of it: `motionAllowed({ reduced, paused, hidden, inView })`
 in `lib/motion.ts`. Pause button in the top bar; preference in localStorage.
@@ -88,8 +88,9 @@ When motion is off, final values are written — nothing is left mid-animation.
   is hidden; the three.js chunk is dynamically imported, never in first paint.
 - Mobile 375px is composed, not stacked: sting moves above the headline, the
   command wraps to two readable lines, the index becomes a 3×3 selector above
-  the demo panel, touch targets ≥44px, and every section pads clear of the
-  fixed command bar.
+  the demo panel, touch targets ≥44px, the header gains a blurred ink
+  material once content scrolls under it, and the command bar steps
+  aside while scrolling down, returning on scroll up and at the end.
 
 ## Content honesty
 Every number on the page is real and checkable: 9 skills (the index below),
