@@ -1,6 +1,6 @@
 ---
 name: 05-performance-budget
-description: Enforce a performance budget stricter than award sites — LCP under 2.0s, CLS under 0.05, INP under 100ms, page-weight caps, bundle and texture budgets for 3D/shader sites. Use when before launch, when adding effects, and whenever a page feels heavy on a phone.
+description: Enforce a performance budget stricter than award sites — LCP under 2.0s, CLS under 0.05, INP under 100ms, page-weight caps, bundle and texture budgets for 3D/shader sites. Use when preparing launch, when adding effects, and whenever a page feels heavy on a phone.
 ---
 
 # 05 — Performance Budget

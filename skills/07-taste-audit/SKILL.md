@@ -1,6 +1,6 @@
 ---
 name: 07-taste-audit
-description: Audit the real rendered page with a second pair of eyes using the award rubric — Design 40, Usability 30, Creativity 20, Content 10, gate weighted 7.2 with no axis under 6.8. Use when after every build iteration and before calling anything premium or final.
+description: Audit the real rendered page with a second pair of eyes using the award rubric — Design 40, Usability 30, Creativity 20, Content 10, gate weighted 7.2 with no axis under 6.8. Use when auditing after every build iteration and before calling anything premium or final.
 ---
 
 # 07 — Taste Audit (Real Render, Second Eyes)

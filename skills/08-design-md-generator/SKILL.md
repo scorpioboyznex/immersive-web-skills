@@ -1,6 +1,6 @@
 ---
 name: 08-design-md-generator
-description: Generate a complete DESIGN.md design system for a project — typography scale, palette with rationed accent, spacing, radius language, material, motion score, and forbidden list — from the art-direction concept. Use when, after 01-art-direction and before the first component.
+description: Generate a complete DESIGN.md design system for a project — typography scale, palette with rationed accent, spacing, radius language, material, motion score, and forbidden list — from the art-direction concept. Use when 01-art-direction is done and before the first component.
 ---
 
 # 08 — DESIGN.md Generator
