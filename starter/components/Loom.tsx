@@ -68,14 +68,27 @@ const CLOTH_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vView;
+  varying float vDrape;
   void main() {
     vUv = uv;
     vec3 p = position;
     float free = 1.0 - uv.y;
-    p.z += sin(uv.x * 9.0 + uTime * 0.7) * 0.055 * free;
-    p.z += sin(uv.y * 7.0 - uTime * 0.5) * 0.045 * free;
+    float across = sin(uv.x * 3.14159); // 0 at selvedges, 1 mid-cloth
+    // drape: the free cloth sags in the middle, bellies toward the
+    // viewer, curls at the selvedges, and the hem waves — cloth
+    // falling, not a board floating.
+    p.y -= across * 0.17 * free * free;
+    p.y -= sin(uv.x * 11.0 + 1.3) * 0.035 * pow(free, 3.0);
+    p.z += across * 0.30 * free;
+    p.z += pow(abs(uv.x - 0.5) * 2.0, 3.0) * 0.34 * free;
+    p.z += sin(uv.x * 9.0 + uTime * 0.7) * 0.05 * free;
+    p.z += sin(uv.y * 7.0 - uTime * 0.5) * 0.04 * free;
     p.z += uFinale * pow(abs(uv.x - 0.5) * 2.0, 2.0) * 0.4;
     p.z += uFinale * sin(uv.y * 3.14159) * 0.18;
+    // analytic drape shading: light rolls over the belly and falls
+    // off into the sag, so the fold reads even in a still frame
+    vDrape = 0.93 + 0.09 * across * free - 0.05 * pow(abs(uv.x - 0.5) * 2.0, 2.0) * free
+           + 0.035 * sin(uv.x * 11.0 + 1.3) * free;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vNormal = normalMatrix * normal;
     vView = -mv.xyz;
@@ -92,6 +105,7 @@ const CLOTH_FRAG = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vView;
+  varying float vDrape;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -106,38 +120,45 @@ const CLOTH_FRAG = /* glsl */ `
     float activeBand = clamp(floor(uWoven), 0.0, 8.0);
     bool woven = bandPos < uWoven;
 
-    vec2 g = vUv * vec2(24.0, 30.0);
+    // weave structure: which thread is on top. Each of the nine bands
+    // carries its own structure AND its own thread density (plain is
+    // chunky, twill mid, satin fine), so bands differ by texture,
+    // not only by their woven number.
+    float bandKind = mod(band + uPattern, 3.0);
+    float density = bandKind < 0.5 ? 19.0 : bandKind < 1.5 ? 24.0 : 32.0;
+    vec2 g = vUv * vec2(density, density * 1.25);
     vec2 cell = floor(g);
     vec2 f = fract(g);
-
-    // weave structure: which thread is on top. Each of the nine bands
-    // carries its own structure (offset by the chosen pattern), so the
-    // finale reads as nine woven skills, not one repeating texture.
-    float bandKind = mod(band + uPattern, 3.0);
     float over;
     if (bandKind < 0.5) over = mod(cell.x + cell.y, 2.0);
     else if (bandKind < 1.5) over = step(2.0, mod(cell.x - cell.y, 4.0));
     else over = step(3.0, mod(cell.x + cell.y * 2.0, 5.0));
 
-    float warpShade = 0.945 + 0.055 * sin(f.x * 3.14159);
-    float weftShade = 0.945 + 0.055 * sin(f.y * 3.14159);
+    float amp = bandKind < 0.5 ? 0.075 : bandKind < 1.5 ? 0.055 : 0.03;
+    float warpShade = 1.0 - amp + amp * sin(f.x * 3.14159);
+    float weftShade = 1.0 - amp + amp * sin(f.y * 3.14159);
     float shade = mix(weftShade, warpShade, over);
     float grain = 0.99 + 0.02 * hash(cell);
 
     vec3 col = bone * shade * grain;
     // band value alternates like real woven stripes; stronger at finale
     col *= 1.0 + (mod(band, 2.0) - 0.5) * (0.045 + 0.085 * uFinale);
+    col *= 0.965 + 0.07 * hash(vec2(band, 7.0)); // each band its own dye lot
+    col *= vDrape;
     col = mix(col, col * vec3(1.02, 0.985, 0.94), step(2.5, mod(band, 3.0)) * (0.35 + 0.65 * uFinale));
     // gentle vertical light falloff, warm key from upper left
     col *= 0.96 + 0.10 * vUv.y + 0.03 * (1.0 - vUv.x);
     // finale: the cut cloth stays warm bone, never dirty grey
     col = mix(col, vec3(0.949, 0.929, 0.878) * shade, uFinale);
 
-    // unwoven: only warp threads remain, gaps are see-through
+    // unwoven: only warp threads remain, gaps are see-through.
+    // Fine, uneven threads — never uniform organ pipes.
     if (!woven) {
-      if (f.x > 0.42) discard;
-      col = silver * (0.45 + 0.35 * sin(f.x / 0.42 * 3.14159));
-      col *= 0.7 + 0.3 * vUv.y;
+      float warpCell = fract(vUv.x * 76.0);
+      float warpId = floor(vUv.x * 76.0);
+      if (warpCell > 0.34 + 0.14 * hash(vec2(warpId, 3.0))) discard;
+      col = silver * (0.34 + 0.42 * sin(warpCell / 0.42 * 3.14159));
+      col *= (0.55 + 0.55 * hash(vec2(warpId, 9.0))) * (0.7 + 0.3 * vUv.y);
     }
 
     // band seams; the active band carries the blue
@@ -160,14 +181,21 @@ const CLOTH_FRAG = /* glsl */ `
     vec3 V = normalize(vView);
     float fres = pow(1.0 - abs(dot(N, V)), 3.0);
     col += fres * vec3(0.20, 0.22, 0.26);
+    // woven sheen: one soft diagonal band of light across the cloth,
+    // strongest on satin bands — the surface answers the room
+    if (woven) {
+      float sheen = pow(max(0.0, 1.0 - abs(vUv.x + vUv.y * 0.38 - 0.82) * 2.1), 2.0);
+      col += sheen * vec3(0.038, 0.036, 0.032) * (bandKind > 1.5 ? 1.5 : 0.8);
+    }
 
     // station 04: contour bands + iridescence on the active band
     if (uShader > 0.5 && woven && band >= activeBand - 1.0 && band <= activeBand) {
       float contour = smoothstep(0.42, 0.5, abs(fract((vUv.x + vUv.y) * 22.0 + uTime * 0.14) - 0.5));
       vec3 irid = mix(blue, vec3(0.78, 0.87, 1.0), fres * 1.6);
-      col = mix(col, irid, 0.36 + 0.38 * contour);
-      col = mix(col, ink, (1.0 - contour) * 0.35);
-      col += blue * (1.0 - contour) * 0.3;
+      irid = mix(irid, silver, 0.38); // same family as the room, never neon
+      col = mix(col, irid, 0.27 + 0.30 * contour);
+      col = mix(col, ink, (1.0 - contour) * 0.30);
+      col += blue * (1.0 - contour) * 0.18;
     }
 
     float alpha = 1.0;
@@ -259,6 +287,7 @@ function Scene({
   const warpG = useRef<THREE.Group>(null!);
   const clothG = useRef<THREE.Group>(null!);
   const cardG = useRef<THREE.Group>(null!);
+  const chainG = useRef<THREE.Group>(null!);
   const shuttle = useRef<THREE.Group>(null!);
   const blueThread = useRef<THREE.Group>(null!);
   const labelGlow = useRef<THREE.Sprite>(null!);
@@ -304,7 +333,7 @@ function Scene({
   useEffect(() => {
     const m = new THREE.Matrix4();
     const col = new THREE.Color();
-    const warpCount = mobile ? 54 : 76;
+    const warpCount = mobile ? 72 : 84;
     for (let i = 0; i < warpCount; i++) {
       const x = -2.3 + (4.6 * i) / (warpCount - 1) + Math.sin(i * 12.9898) * 0.008;
       const w = 0.65 + ((i * 37) % 10) / 14; // thread gauge varies
@@ -314,8 +343,8 @@ function Scene({
         new THREE.Vector3(w, 1, w),
       );
       warpRef.current.setMatrixAt(i, m);
-      col.set(i % 6 === 0 ? "#C9CFD6" : i % 3 === 0 ? "#8E99A8" : "#6E7B8E")
-        .multiplyScalar(0.30 + ((i * 53) % 10) * 0.038);
+      col.set(i % 7 === 0 ? "#D8D0BC" : i % 5 === 0 ? "#C9CFD6" : i % 3 === 0 ? "#8E99A8" : "#6E7B8E")
+        .multiplyScalar(0.24 + ((i * 53) % 10) * 0.05);
       warpRef.current.setColorAt(i, col);
     }
     warpRef.current.instanceMatrix.needsUpdate = true;
@@ -379,16 +408,22 @@ function Scene({
       const si = Math.min(9, Math.floor(p));
       const sf = p - si;
       const sScale = THREE.MathUtils.lerp(LOOM_SCALE[si], LOOM_SCALE[si + 1], sf * sf * (3 - 2 * sf));
-      loom.current.scale.setScalar(sScale * (size.width < 1200 ? 0.84 : 1));
+      loom.current.scale.setScalar(sScale * (size.width < 1200 ? 0.78 : 1));
     } else {
       // hero/finale: loom owns the bottom stage; stations: close
       // crop of cloth+shuttle above the sheet, readable at 375px.
       // Finale sits lower + smaller so the cut cloth is a visible
       // stage under the copy, never a ghost behind it.
-      const baseY = THREE.MathUtils.lerp(-3.12, -3.42, finale);
-      loom.current.position.y = THREE.MathUtils.lerp(baseY, 2.5, atStation);
-      const baseScale = THREE.MathUtils.lerp(0.80, 0.83, finale);
-      loom.current.scale.setScalar(THREE.MathUtils.lerp(baseScale, 0.98, atStation));
+      // round 5 framing (audit 7,96): hero loom whole (card + feet
+      // inside the frame), station loom lowered so the card clears
+      // the solid header and a woven cloth strip stays visible above
+      // the sheet, finale cloth small enough that all nine bands fit
+      // the stage below the copy.
+      const baseY = THREE.MathUtils.lerp(-3.25, -3.48, finale);
+      loom.current.position.y = THREE.MathUtils.lerp(baseY, 1.55, atStation);
+      loom.current.position.x = THREE.MathUtils.lerp(-0.22, -0.38, atStation);
+      const baseScale = THREE.MathUtils.lerp(0.72, 0.54, finale);
+      loom.current.scale.setScalar(THREE.MathUtils.lerp(baseScale, 0.88, atStation));
     }
     const cam = camera as THREE.PerspectiveCamera;
     const wantFov = wide ? 42 : 52;
@@ -406,7 +441,7 @@ function Scene({
     tmpPos.lerpVectors(aPos, bPos, f);
     tmpTgt.lerpVectors(aTgt, bTgt, f);
     if (wide) {
-      loom.current.position.x = THREE.MathUtils.lerp(LOOM_X[i], LOOM_X[i + 1], f);
+      loom.current.position.x = THREE.MathUtils.lerp(LOOM_X[i], LOOM_X[i + 1], f) * (size.width < 1200 ? 0.88 : 1);
       loom.current.rotation.y = THREE.MathUtils.lerp(LOOM_ROT[i], LOOM_ROT[i + 1], f);
       tmpTgt.x = loom.current.position.x * 0.52;
     }
@@ -416,6 +451,10 @@ function Scene({
       tmpPos.z += THREE.MathUtils.lerp(2.7, 1.7, atStation);
       tmpTgt.x = 0;
       tmpTgt.y -= THREE.MathUtils.lerp(0.35, 0.85, atStation);
+      // one station framing on phones: camera height normalised so
+      // the card clears the header at every pass, not just pass 1
+      tmpPos.y = THREE.MathUtils.lerp(tmpPos.y, 1.35, atStation);
+      tmpTgt.y = THREE.MathUtils.lerp(tmpTgt.y, 0.05, atStation);
     }
     if (allowed) {
       tmpPos.x += Math.sin(time.current * 0.24) * 0.07;
@@ -429,7 +468,10 @@ function Scene({
     colR.current.position.x = ex * 0.85;
     beam.current.position.y = ex * 0.7;
     warpG.current.position.z = ex * 0.55;
-    cardG.current.position.y = 4.12 + ex * 0.9;
+    cardG.current.position.y = 4.32 + ex * 0.9;
+    // finale: chained cards retire behind the cloth, no domino peek
+    chainG.current.position.x = THREE.MathUtils.lerp(2.98, 2.05, finale);
+    chainG.current.position.z = THREE.MathUtils.lerp(0.3, -1.0, finale);
     cardG.current.rotation.z = allowed ? Math.sin(time.current * 0.5) * 0.012 : 0;
 
     // cloth: diagonal out of the machine; finale cuts it free to face you
@@ -439,6 +481,14 @@ function Scene({
       THREE.MathUtils.lerp(1.37, 2.05, finale) + ex * 1.1,
     );
     clothG.current.rotation.x = THREE.MathUtils.lerp(-0.52, -0.07, finale);
+    if (!wide) {
+      // phone stations: cloth stands up and rises so the woven bands
+      // stay visible in the strip above the sheet — the demo answers
+      clothG.current.position.y += atStation * 1.05;
+      clothG.current.rotation.x = THREE.MathUtils.lerp(
+        clothG.current.rotation.x, -0.16, atStation,
+      );
+    }
     // R3F copies uniform values into the material, so mutate the
     // material's own uniform objects, not the memoised initial ones.
     const u = clothMat.current?.uniforms;
@@ -453,19 +503,24 @@ function Scene({
 
     // shuttle crosses the warp on every pass
     const sx = Math.sin(p * Math.PI) * 1.95;
+    // finale: the shuttle parks upright against the right column,
+    // resting beside the cut cloth — it never vanishes
     shuttle.current.position.set(
-      sx,
-      1.66 + (allowed ? Math.sin(time.current * 2.1) * 0.015 : 0),
-      0.48 + ex * 1.5,
+      THREE.MathUtils.lerp(sx, 3.08, finale),
+      THREE.MathUtils.lerp(1.66 + (allowed ? Math.sin(time.current * 2.1) * 0.015 : 0), -1.15, finale),
+      THREE.MathUtils.lerp(0.48 + ex * 1.5, 1.25, finale),
     );
-    shuttle.current.rotation.z = Math.cos(p * Math.PI) * 0.07;
-    shuttle.current.rotation.y = -Math.cos(p * Math.PI) * 0.18 + j.pointerX * 0.05;
-    shuttle.current.visible = finale < 0.85;
+    if (!wide) {
+      shuttle.current.position.y += atStation * 0.95 * (1 - finale);
+      blueThread.current.position.y = atStation * 0.5 * (1 - finale);
+    }
+    shuttle.current.rotation.z = THREE.MathUtils.lerp(Math.cos(p * Math.PI) * 0.07, 1.32, finale);
+    shuttle.current.rotation.y = -Math.cos(p * Math.PI) * 0.18 * (1 - finale) + j.pointerX * 0.05;
 
     // the one blue thread feeds the shuttle from the pattern card above
     blueThread.current.rotation.z = -j.pointerX * 0.02 + sx * -0.06;
     blueThread.current.position.x = sx + j.pointerX * 0.08;
-    blueThread.current.visible = finale < 0.85;
+    blueThread.current.visible = finale < 0.45;
     bandNumMats.current.forEach((m) => { if (m) m.opacity = finale; });
     if (labelGlow.current) {
       (labelGlow.current.material as THREE.SpriteMaterial).opacity = finale * 0.12;
@@ -492,7 +547,7 @@ function Scene({
     if ((allowed || settling) && !document.hidden) invalidate();
   });
 
-  const warpCount = mobile ? 54 : 76;
+  const warpCount = mobile ? 72 : 84;
 
   return (
     <>
@@ -644,7 +699,7 @@ function Scene({
         {/* warp threads */}
         <group ref={warpG}>
           <instancedMesh ref={warpRef} args={[undefined, undefined, warpCount]}>
-            <boxGeometry args={[0.0075, 4.3, 0.0075]} />
+            <boxGeometry args={[0.006, 4.3, 0.006]} />
             <meshStandardMaterial roughness={0.85} metalness={0.0} />
           </instancedMesh>
         </group>
@@ -691,7 +746,7 @@ function Scene({
           </mesh>
           {/* nine band numbers woven into the left selvedge, finale only */}
           {bandNums.map((tex, i) => (
-            <mesh key={i} position={[-1.98, -2.45 + (i + 0.5) * (4.9 / 9), 0.58]}>
+            <mesh key={i} position={[-1.98, -2.45 + (i + 0.5) * (4.9 / 9), 0.95]}>
               <planeGeometry args={[0.42, 0.21]} />
               <meshBasicMaterial
                 ref={(m) => { bandNumMats.current[i] = m; }}
@@ -699,6 +754,7 @@ function Scene({
                 transparent
                 opacity={0}
                 depthWrite={false}
+                depthTest={false}
               />
             </mesh>
           ))}
@@ -744,13 +800,34 @@ function Scene({
         </group>
 
         {/* giant pattern card carrying the mark */}
-        <group ref={cardG} position={[0.15, 4.12, 0.15]} scale={0.78}>
+        <group ref={cardG} position={[0.15, 4.32, 0.15]} scale={0.78}>
           {[-0.95, 0.95].map((x) => (
-            <mesh key={`strut-${x}`} position={[x, -0.86, -0.04]}>
-              <cylinderGeometry args={[0.035, 0.035, 0.78, 8]} />
-              <FrameMat tier={tier} />
-            </mesh>
+            <group key={`strut-${x}`}>
+              <mesh position={[x, -0.92, -0.04]}>
+                <cylinderGeometry args={[0.055, 0.055, 0.85, 10]} />
+                <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.45} />
+              </mesh>
+              {/* clamp block bolted onto the top beam */}
+              <mesh position={[x, -1.32, -0.04]}>
+                <boxGeometry args={[0.3, 0.2, 0.34]} />
+                <FrameMat tier={tier} />
+              </mesh>
+              <mesh position={[x, -1.32, 0.15]} rotation-x={Math.PI / 2}>
+                <cylinderGeometry args={[0.06, 0.06, 0.06, 6]} />
+                <meshStandardMaterial color={SILVER} roughness={0.35} metalness={0.9} />
+              </mesh>
+              {/* diagonal brace card -> beam */}
+              <mesh position={[x * 0.72, -0.98, -0.04]} rotation-z={x > 0 ? -0.62 : 0.62}>
+                <cylinderGeometry args={[0.032, 0.032, 0.95, 8]} />
+                <meshStandardMaterial color={STEEL} roughness={0.35} metalness={0.9} />
+              </mesh>
+            </group>
           ))}
+          {/* rail the card hangs from, strut to strut */}
+          <mesh position={[0, -0.72, -0.04]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.04, 0.04, 2.2, 10]} />
+            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.45} />
+          </mesh>
           <mesh castShadow>
             <boxGeometry args={[2.6, 1.3, 0.07]} />
             <BoneMat tier={tier} />
@@ -776,7 +853,7 @@ function Scene({
         </group>
 
         {/* chained pattern cards, right side */}
-        <group position={[2.98, 0.85, 0.3]} rotation-y={-0.3} scale={0.86}>
+        <group ref={chainG} position={[2.98, 0.85, 0.3]} rotation-y={-0.3} scale={0.86}>
           {/* cards ride a steel rail bolted to the right column:
               top + bottom arms, vertical rail in front of the card
               edges, hinge knuckles per card — never floating dominoes */}

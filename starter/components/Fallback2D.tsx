@@ -130,7 +130,7 @@ export default function Fallback2D({
             x === 680 && y === 98 ? null : <circle key={`${x}-${y}`} cx={x} cy={y} r="11" fill="#070B12" />,
           ),
         )}
-        <rect x="560" y="94" width="300" height="8" fill="#2E7CF6" />
+        <rect x="562" y="94" width="251" height="8" fill="#2E7CF6" />
         <circle cx="680" cy="98" r="13" fill="#2E7CF6" />
         <text x="545" y="24" fill="#5B6B82" fontFamily="monospace" fontSize="16">
           pattern card · 9 holes · any weaver
@@ -138,7 +138,7 @@ export default function Fallback2D({
       </g>
 
       <text x="430" y="848" fill="#5B6B82" fontFamily="monospace" fontSize="16">
-        elevation · nine-thread loom · one pass = one skill
+        {poster ? "elevation · nine-thread loom · one pass = one skill" : "elevation · one pass = one skill · blue band = current pass"}
       </text>
     </svg>
   );

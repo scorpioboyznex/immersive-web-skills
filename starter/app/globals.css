@@ -1230,3 +1230,90 @@ section, footer { position: relative; z-index: 2; }
 /* round 4f: rail label on hover/focus only, never over panel text */
 .rail-btn.on .rail-num { opacity: 0; }
 .rail-btn:hover .rail-num, .rail-btn:focus-visible .rail-num { opacity: 1; }
+
+/* ---------- round 5 (audit 7,96): no pixel collisions on the phone ----------
+   Header is a solid bar the loom can never cross; the finale copy is
+   opaque so no card dots ghost through; the station sheet is shorter
+   so woven cloth stays visible above it; the ghost numeral is a
+   deliberate cropped backdrop, not a faint accident. */
+.station-ghost {
+  font-size: 16vw;
+  top: 7%;
+  -webkit-text-stroke: 1.5px rgba(154, 167, 184, 0.34);
+}
+.station--left .station-ghost { right: -3.5vw; left: auto; }
+.station--right .station-ghost { left: -3.5vw; right: auto; }
+.rail-count {
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--silver);
+  margin-top: 10px;
+}
+@media (max-width: 720px) {
+  /* solid header: canvas stops at its lower edge, wordmark uncrossed */
+  .top {
+    padding: 12px 14px;
+    background: rgba(7, 11, 18, 0.98);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rail-btn { width: 40px; height: 48px; }
+  .rail { padding: 2px 4px; bottom: 10px; }
+  /* station sheet: compact enough that cloth + shuttle read above it */
+  .station { padding-bottom: 62px; }
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    max-height: 62svh;
+    padding: 15px 20px 16px;
+  }
+  .station-group { margin-bottom: 6px; font-size: 14px; }
+  .station h2 { font-size: 1.78rem; }
+  .station-skill { margin-top: 6px; font-size: 12px; }
+  .station-desc { margin: 9px 0 12px; font-size: 0.93rem; line-height: 1.48; }
+  .demo-note { font-size: 14px; line-height: 1.45; }
+  .station-spec { margin-top: 13px; padding-top: 9px; font-size: 12px; }
+  .station-ghost { display: none; }
+  /* finale: opaque copy block, then the cloth stage — link above cloth */
+  .finale { padding: 76px 20px 84px; }
+  .finale-copy {
+    padding: 16px 18px 18px;
+    background: rgba(7, 11, 18, 0.97);
+    border: 1px solid var(--hairline);
+    border-left: 2px solid var(--thread);
+  }
+  .finale-copy > svg { width: 28px; height: 28px; }
+  .finale h2 { font-size: clamp(2.3rem, 11vw, 3rem); margin: 9px 0 9px; }
+  .finale p { font-size: 0.91rem; line-height: 1.48; margin-bottom: 12px; }
+  .finale-skills { gap: 5px 16px; margin-bottom: 13px; padding-top: 10px; }
+  .repo { margin-top: 12px; }
+  /* hero copy opaque at the top, feather only at its lower edge */
+  .hero-copy {
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.96) 84%, rgba(7,11,18,0) 100%);
+  }
+}
+
+/* round 5b: iteration from real renders */
+@media (max-width: 1180px) and (min-width: 721px) {
+  .finale { padding-top: 92px; padding-bottom: 70px; }
+  .finale p { margin-bottom: 18px; }
+  .finale-skills { margin-bottom: 18px; }
+  .repo { margin-top: 16px; }
+}
+@media (max-width: 720px) {
+  .finale-copy { background: #070b12; padding: 14px 18px 16px; }
+  .finale { padding-top: 72px; }
+  .finale h2 { font-size: clamp(2.15rem, 10.5vw, 2.8rem); }
+  .finale p { font-size: 0.89rem; margin-bottom: 10px; }
+  .finale-skills { font-size: 10.5px; gap: 4px 14px; margin-bottom: 11px; }
+  .repo { font-size: 11.5px; white-space: nowrap; margin-top: 10px; }
+  .tier { min-height: 40px; padding: 4px 8px; }
+  .tier-note { font-size: 10.5px; width: 104px; }
+  .readout { font-size: 11.5px; }
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    max-height: 64svh;
+  }
+}
+@media (max-width: 720px) {
+  .repo { font-size: 10.5px; letter-spacing: -0.01em; }
+  .tier-note { width: 98px; }
+}

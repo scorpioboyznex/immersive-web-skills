@@ -10,7 +10,7 @@ import { detectGl } from "@/lib/motion";
 const Loom = dynamic(() => import("@/components/Loom"), { ssr: false });
 
 const CMD = "npx skills add scorpioboyznex/immersive-web-skills";
-const REPO = "https://github.com/scorpioboyznex/<wbr />immersive-web-skills";
+const REPO = "https://github.com/scorpioboyznex/immersive-web-skills";
 
 const STATIONS = [
   {
@@ -552,7 +552,7 @@ export default function Page() {
           </button>
         ))}
         <span className="rail-count" aria-hidden>
-          {String(active + 1).padStart(2, "0")} / 09
+          {String(active + 1).padStart(2, "0")} / 09 · {STATIONS[active].name}
         </span>
       </nav>
 
