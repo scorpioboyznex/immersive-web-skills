@@ -11,7 +11,7 @@
 
 // Segment centres along the tail arc, viewBox 800×560, ground at y=452.
 const SEGMENTS = [
-  { x: 96, y: 384, rx: 50, ry: 72, rot: -14 },
+  { x: 98, y: 368, rx: 45, ry: 63, rot: -12 },
   { x: 132, y: 276, rx: 44, ry: 66, rot: -24 },
   { x: 198, y: 186, rx: 38, ry: 60, rot: -38 },
   { x: 294, y: 124, rx: 33, ry: 55, rot: -54 },
@@ -73,8 +73,8 @@ export default function Fallback2D({
         return (
           <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}>
             {/* dorsal blade */}
-            <polygon
-              points={`${s.rx * 0.55},${-s.ry * 0.72} ${s.rx * 1.85},${-s.ry * 0.08} ${s.rx * 0.72},${s.ry * 0.34}`}
+            <path
+              d={`M${s.rx * 0.5},${-s.ry * 0.7} Q${s.rx * 1.5},${-s.ry * 0.42} ${s.rx * 1.82},${-s.ry * 0.05} Q${s.rx * 1.1},${s.ry * 0.12} ${s.rx * 0.72},${s.ry * 0.34} Q${s.rx * 0.55},${-s.ry * 0.1} ${s.rx * 0.5},${-s.ry * 0.7} Z`}
               className={on ? "fb-fin fb-fin--on" : "fb-fin"}
             />
             <polygon points={shield(s.rx, s.ry)} className={on ? "fb-seg fb-seg--on" : "fb-seg"} />
@@ -128,9 +128,14 @@ export default function Fallback2D({
         <circle cx="0" cy="108" r="5" className="fb-tip" />
       </g>
 
-      {/* plinth, hatched section */}
-      <polygon points="58,452 142,452 124,398 76,398" className="fb-base" />
-      <line x1="58" y1="424" x2="138" y2="424" className="fb-bevel" />
+      {/* footing: one clean stepped plinth — slab, pedestal, anchor
+          bolts. No stacked construction lines at the base. */}
+      <rect x="34" y="436" width="128" height="16" className="fb-base" />
+      <polygon points="68,436 128,436 116,400 80,400" className="fb-seg" />
+      <line x1="80" y1="400" x2="116" y2="400" className="fb-seam" />
+      {[54, 142].map((x) => (
+        <circle key={x} cx={x} cy="444" r="3.2" className="fb-rivet" />
+      ))}
 
       {/* ground line + section hatch */}
       <line x1="8" y1="452" x2="792" y2="452" className="fb-ground" />

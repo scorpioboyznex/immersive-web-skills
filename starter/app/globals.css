@@ -655,3 +655,71 @@ h1 {
   .station--s4 .tier-name { font-size: 12px; white-space: normal; line-height: 1.15; }
   .station--s4 .tier-label { min-width: 20px; font-size: 12px; }
 }
+
+/* ---- Round 5: slim rail, finale Install contrast, authored tier plates,
+   clean hero text zone ---- */
+.rail { width: 50px; padding-top: 76px; }
+.rail-btn { padding: 0 8px 0 0; font-size: 11px; gap: 6px; }
+.rail-btn.on .rail-tick { width: 18px; }
+.station--right { padding-right: clamp(72px, 7vw, 96px); }
+main.is-dark .top .top-btn--solid {
+  background: var(--paper); color: var(--ink); border-color: var(--paper);
+  box-shadow: 0 0 0 2px rgb(30 107 255 / 0.55);
+}
+main.is-dark .top .top-btn--solid:hover { background: #fff; }
+.hero::before {
+  background:
+    linear-gradient(to right, rgb(205 216 231 / 0.62), rgb(205 216 231 / 0) 58%),
+    linear-gradient(to top, rgb(205 216 231 / 0.78), rgb(205 216 231 / 0) 52%);
+}
+.scroll-cue {
+  right: 74px; bottom: 34px;
+  background: var(--ink); color: var(--paper);
+  padding: 12px 14px 10px;
+}
+.scroll-cue-line { height: 34px; }
+/* Station 05: performance lab — ink panel, tier rows as stacked armour
+   plates with bevelled corners, never an admin table. */
+.station--s4 .panel {
+  background: var(--ink); color: var(--paper);
+  border-color: rgb(239 243 248 / 0.18); border-top: 6px solid var(--lamp);
+  width: min(452px, 100%);
+}
+.station--s4 .panel-num { background: var(--paper); color: var(--ink); }
+.station--s4 .panel-group { color: #9ec5ff; }
+.station--s4 .panel-desc { color: #c6d2e4; }
+.station--s4 .demo { border-top-color: rgb(239 243 248 / 0.16); }
+.station--s4 .demo-note, .station--s4 .readout { color: #aebdd2; }
+.station--s4 .panel-spec { border-top-color: rgb(239 243 248 / 0.16); color: #aebdd2; }
+.station--s4 .tiers { border: 0; overflow: visible; gap: 7px; }
+.station--s4 .tiers button {
+  min-height: 52px; padding: 9px 16px 9px 12px;
+  background: #16233a; color: #c6d2e4; border: 0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.station--s4 .tiers button:nth-child(even) { margin-left: 18px; }
+.station--s4 .tiers button:hover { color: #fff; background: #1d2f4d; }
+.station--s4 .tiers button.on {
+  background: var(--paper); color: var(--ink);
+  box-shadow: inset 5px 0 0 var(--lamp);
+  transform: translateX(6px);
+}
+.station--s4 .tier-chip { width: 46px; height: 28px; border-color: rgb(239 243 248 / 0.3); }
+.station--s4 .tier-name { font-size: 16px; }
+@media (max-width: 640px) {
+  .rail { width: auto; }
+  .station--s4 .tiers { gap: 6px; }
+  .station--s4 .tiers button { min-height: 44px; padding: 7px 10px; }
+  .station--s4 .tiers button:nth-child(even) { margin-left: 0; }
+  .station--s4 .tiers button.on { transform: none; }
+  .station--s4 .tier-chip { width: 26px; height: 20px; }
+  .station--right { padding-right: 14px; }
+}
+/* Chrome theme swap is instant — a CTA must never be mid-fade invisible. */
+.top, .top-btn { transition: border-color 160ms var(--ease-out); }
+@media (max-width: 640px) {
+  .rail { padding: 0 12px calc(4px + env(safe-area-inset-bottom)); }
+}
+
+.fb-seg--on { fill: rgb(30 107 255 / 0.13); }

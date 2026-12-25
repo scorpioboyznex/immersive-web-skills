@@ -49,7 +49,7 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D) => void
 }
 
 /** Luminance-only steel skin: brushing lines, cast speckle, scuffs. */
-function steelTexture() {
+function steelTexture(variant = 0) {
   return canvasTexture(512, (g) => {
     g.fillStyle = "#a7b2c0";
     g.fillRect(0, 0, 512, 512);
@@ -83,6 +83,26 @@ function steelTexture() {
       g.lineTo(x + (Math.random() - 0.5) * 70, y + (Math.random() - 0.5) * 18);
       g.stroke();
     }
+    // Per-segment wear identity: 1 = scratched bright, 2 = oil-grimed.
+    if (variant === 1) {
+      for (let i = 0; i < 130; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        g.strokeStyle = `rgba(226,234,244,${0.1 + Math.random() * 0.22})`;
+        g.lineWidth = 0.7 + Math.random() * 1.4;
+        g.beginPath(); g.moveTo(x, y);
+        g.lineTo(x + (Math.random() - 0.5) * 130, y + (Math.random() - 0.5) * 26);
+        g.stroke();
+      }
+    } else if (variant === 2) {
+      for (let i = 0; i < 34; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const grad = g.createLinearGradient(x, y, x, y + 150);
+        grad.addColorStop(0, `rgba(30,40,58,${0.16 + Math.random() * 0.2})`);
+        grad.addColorStop(1, "rgba(30,40,58,0)");
+        g.fillStyle = grad;
+        g.fillRect(x, y, 4 + Math.random() * 16, 150);
+      }
+    }
     // Faint panel grime bands.
     for (let i = 0; i < 7; i++) {
       const y = Math.random() * 512;
@@ -99,7 +119,7 @@ function steelTexture() {
 /** One tile = 2×2 concrete slabs with joints, aggregate, stains, cracks. */
 function concreteTexture() {
   return canvasTexture(512, (g) => {
-    g.fillStyle = "#a7b4c6";
+    g.fillStyle = "#8d9fb4";
     g.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 15000; i++) {
       const v = 128 + Math.floor(Math.random() * 92);
@@ -133,6 +153,23 @@ function concreteTexture() {
         g.lineTo(x, y);
       }
       g.stroke();
+    }
+    // Tyre arcs + oil blooms — a yard that is driven on, not a stage.
+    for (let i = 0; i < 7; i++) {
+      g.strokeStyle = `rgba(40,52,72,${0.1 + Math.random() * 0.14})`;
+      g.lineWidth = 7 + Math.random() * 9;
+      g.beginPath();
+      g.arc(Math.random() * 512, Math.random() * 512, 90 + Math.random() * 220,
+        Math.random() * 6.28, Math.random() * 2 + 0.6);
+      g.stroke();
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512, r = 14 + Math.random() * 44;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(24,34,52,${0.16 + Math.random() * 0.18})`);
+      grad.addColorStop(1, "rgba(24,34,52,0)");
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
     }
     // Slab joints: dark saw-cut + light arris highlight beside it.
     const joint = (x: number, y: number, w: number, h: number) => {
@@ -222,15 +259,6 @@ function hangarTexture() {
     for (let x = 0; x <= 512; x += 32) g.fillRect(x, 0, 2, 512);
     g.fillStyle = "rgba(230,238,248,0.35)";
     for (let x = 2; x <= 512; x += 32) g.fillRect(x, 0, 1.4, 512);
-    // Window strip, some lit warm.
-    for (let x = 24; x < 480; x += 56) {
-      const lit = Math.random() < 0.3;
-      g.fillStyle = lit ? "rgba(255,205,150,0.92)" : "rgba(34,50,74,0.88)";
-      g.fillRect(x, 92, 38, 58);
-      g.fillStyle = "rgba(230,238,248,0.5)";
-      g.fillRect(x, 92, 38, 3);
-      g.fillRect(x + 18, 92, 2.4, 58);
-    }
     // Grime foot + streaks.
     const grad = g.createLinearGradient(0, 380, 0, 512);
     grad.addColorStop(0, "rgba(44,58,80,0)");
@@ -361,16 +389,65 @@ function armourGeometry(r: number, len: number) {
 /** One overlapping armour shingle: raised rear lip with a machined
  *  chamfer, crowned body, front edge tucked under the next plate.
  *  Three per segment, each overlapping the one ahead of it. */
-function shingleGeometry(r: number, len: number) {
+function shingleGeometry(r: number, len: number, lift = 1) {
   return sweepGeometry(r, [
-    { y: -0.5 * len, s: 0.99 },
-    { y: -0.46 * len, s: 1.07 },
-    { y: -0.38 * len, s: 1.085 },
-    { y: -0.3 * len, s: 1.045 },
-    { y: 0.18 * len, s: 1.005 },
-    { y: 0.4 * len, s: 0.97 },
-    { y: 0.5 * len, s: 0.94 },
+    { y: -0.5 * len, s: 0.99 * lift },
+    { y: -0.46 * len, s: 1.07 * lift },
+    { y: -0.38 * len, s: 1.085 * lift },
+    { y: -0.3 * len, s: 1.045 * lift },
+    { y: 0.18 * len, s: 1.005 * lift },
+    { y: 0.4 * len, s: 0.97 * lift },
+    { y: 0.5 * len, s: 0.94 * lift },
   ], false, false);
+}
+
+/** Curved armour patch: a partial shell whose edges sink INTO the
+ *  shingle surface — an inset plate that belongs to the body, never a
+ *  block bolted onto it. Centre angle / arc / length differ per segment,
+ *  which is what breaks the nine-copies read. Local: a=0 dorsal (+x),
+ *  a=-PI/2 is the camera flank (-z local = +z world). */
+function sectionPoint(a: number): [number, number] {
+  const cx = Math.cos(a), sz = Math.sin(a);
+  const px = Math.sign(cx) * Math.pow(Math.abs(cx), 0.62);
+  const pz = Math.sign(sz) * Math.pow(Math.abs(sz), 0.78);
+  const x = px > 0 ? px * 0.9 : px * 1.02;
+  const z = pz * (px < -0.55 ? 0.72 : 0.97);
+  return [x, z];
+}
+function patchGeometry(
+  r: number, len: number, centre: number, arc: number, lift = 1.045,
+) {
+  const cols = 16;
+  const rows: { y: number; s: number }[] = [
+    { y: -0.5 * len, s: 0.985 }, { y: -0.42 * len, s: 1.0 },
+    { y: -0.1 * len, s: 1.0 }, { y: 0.3 * len, s: 0.995 },
+    { y: 0.5 * len, s: 0.97 },
+  ];
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  rows.forEach((row) => {
+    for (let i = 0; i <= cols; i++) {
+      const t = i / cols;
+      const a = centre + (t - 0.5) * arc;
+      const [x, z] = sectionPoint(a);
+      // Edges sink below the shingle skin: plate merges, no step/handle.
+      const sink = 1 - 0.055 * Math.pow(Math.abs(2 * t - 1), 3);
+      const sc = r * lift * row.s * sink;
+      pos.push(x * sc, row.y, z * sc);
+      uv.push(t * 1.4, row.y * 1.6);
+    }
+  });
+  for (let k = 0; k < rows.length - 1; k++) {
+    for (let i = 0; i < cols; i++) {
+      const a = k * (cols + 1) + i, b = a + 1, d = a + cols + 1, c = d + 1;
+      idx.push(a, d, c, a, c, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** Telson blade: curved spine, elliptical section flattening to a
@@ -471,6 +548,17 @@ function bladeGeometry(r: number, len: number, tall = 1) {
     curveSegments: 10,
   });
   geo.translate(0, 0, -0.15 * r);
+  // Sculpt: thickness melts toward the crest and the spine bends back —
+  // cast volume with a knife edge, not an extruded cardboard triangle.
+  const pa = geo.getAttribute("position");
+  const maxH = 0.46 * r * tall;
+  for (let i = 0; i < pa.count; i++) {
+    const h = Math.max(0, pa.getY(i));
+    const f = Math.min(1, h / Math.max(maxH, 0.001));
+    pa.setZ(i, pa.getZ(i) * (1 - f * 0.82));
+    pa.setX(i, pa.getX(i) - f * f * 0.16 * len);
+  }
+  geo.computeVertexNormals();
   // Shape XY (length, height) -> local (height X, length Y, thickness Z).
   geo.rotateZ(-Math.PI / 2);
   return geo;
@@ -486,10 +574,12 @@ interface Segment {
   geo: THREE.BufferGeometry;
   collarGeo: THREE.BufferGeometry;
   seamGeo: THREE.BufferGeometry;
-  deckGeo: THREE.BufferGeometry;
-  bladeGeo: THREE.BufferGeometry;
-  cheekGeo: THREE.BufferGeometry;
+  patches: { geo: THREE.BufferGeometry; y: number; dark: boolean;
+    centre: number; arc: number; len: number }[];
+  fins: { geo: THREE.BufferGeometry; y: number; z: number }[];
+  grooves: number[];
   shingleGeos: THREE.BufferGeometry[];
+  shingleY: number[];
 }
 
 interface Joint {
@@ -532,26 +622,57 @@ function useTailGeometry() {
       // Every module is authored differently: shingle lengths, deck and
       // cheek proportions, fin height all vary by segment so the eye
       // never reads nine copies of one part.
+      // Authored per module — patch placement, fin grammar, shingle
+      // count/lift and groove rhythm all differ, so no two of the nine
+      // read as copies at close range (round-5 fix 1).
       const v = [
-        { sh: [0.5, 0.4, 0.44], deck: 0.5, cheek: 0.46, fin: 0.8 },
-        { sh: [0.42, 0.52, 0.38], deck: 0.4, cheek: 0.38, fin: 1.05 },
-        { sh: [0.46, 0.42, 0.5], deck: 0.56, cheek: 0.5, fin: 0.9 },
-        { sh: [0.38, 0.48, 0.42], deck: 0.44, cheek: 0.34, fin: 1.18 },
-        { sh: [0.52, 0.4, 0.46], deck: 0.6, cheek: 0.54, fin: 0.95 },
-        { sh: [0.44, 0.5, 0.4], deck: 0.42, cheek: 0.4, fin: 1.1 },
-        { sh: [0.48, 0.38, 0.52], deck: 0.52, cheek: 0.44, fin: 0.85 },
-        { sh: [0.4, 0.46, 0.42], deck: 0.46, cheek: 0.36, fin: 1.22 },
-        { sh: [0.46, 0.44, 0.4], deck: 0.38, cheek: 0.42, fin: 1.0 },
+        { sh: [0.56, 0.42], lift: [1.0, 0.99], fin: [{ t: 0.55, y: -0.05, z: 0 }],
+          patch: [{ c: -1.25, a: 1.5, l: 0.62, y: -0.08, d: true }, { c: 0.35, a: 1.1, l: 0.5, y: 0.16, d: false }],
+          grooves: [-0.28] },
+        { sh: [0.4, 0.5, 0.38], lift: [1.01, 0.995, 1.0], fin: [{ t: 1.15, y: 0.02, z: 0 }],
+          patch: [{ c: -1.75, a: 1.15, l: 0.48, y: 0.14, d: false }],
+          grooves: [0.3, -0.34] },
+        { sh: [0.48, 0.44, 0.4], lift: [0.99, 1.015, 1.0],
+          fin: [{ t: 0.8, y: -0.02, z: 0.24 }, { t: 0.8, y: -0.02, z: -0.24 }],
+          patch: [{ c: -0.95, a: 1.35, l: 0.56, y: -0.16, d: false }, { c: -2.2, a: 0.9, l: 0.4, y: 0.2, d: true }],
+          grooves: [0.05] },
+        { sh: [0.62, 0.4], lift: [1.02, 0.99], fin: [{ t: 1.3, y: 0.06, z: 0 }],
+          patch: [{ c: -1.45, a: 1.7, l: 0.7, y: 0.0, d: true }],
+          grooves: [-0.38, 0.36] },
+        { sh: [0.42, 0.46, 0.44], lift: [1.0, 1.01, 0.995], fin: [{ t: 0.7, y: -0.1, z: 0 }],
+          patch: [{ c: -1.1, a: 1.25, l: 0.52, y: 0.18, d: false }, { c: 0.15, a: 1.3, l: 0.62, y: -0.14, d: true }],
+          grooves: [0.32] },
+        { sh: [0.5, 0.38, 0.42], lift: [0.995, 1.02, 1.0], fin: [{ t: 1.2, y: 0.0, z: 0 }],
+          patch: [{ c: -1.9, a: 1.05, l: 0.44, y: -0.2, d: true }, { c: -0.8, a: 0.95, l: 0.38, y: 0.22, d: false }],
+          grooves: [-0.05, 0.38] },
+        { sh: [0.44, 0.52], lift: [1.01, 0.99],
+          fin: [{ t: 0.85, y: 0.04, z: 0.22 }, { t: 0.85, y: 0.04, z: -0.22 }],
+          patch: [{ c: -1.3, a: 1.55, l: 0.66, y: -0.04, d: false }],
+          grooves: [0.28] },
+        { sh: [0.4, 0.44, 0.4], lift: [1.0, 0.995, 1.015], fin: [{ t: 1.35, y: 0.08, z: 0 }],
+          patch: [{ c: -1.6, a: 1.2, l: 0.5, y: 0.12, d: true }],
+          grooves: [-0.3, 0.34] },
+        { sh: [0.54, 0.42], lift: [1.015, 1.0], fin: [{ t: 0.6, y: -0.06, z: 0 }],
+          patch: [{ c: -1.15, a: 1.4, l: 0.58, y: -0.1, d: false }],
+          grooves: [0.1] },
       ][i];
+      const shY = v.sh.length === 2 ? [-0.26, 0.24] : [-0.36, -0.02, 0.3];
       return {
         pos, quat, normal: n, tangent, r, len,
         geo: armourGeometry(r, len),
         collarGeo: bandGeometry(r, len * 0.13, 1.045),
         seamGeo: bandGeometry(r, len * 0.022, 0.985),
-        shingleGeos: v.sh.map((f) => shingleGeometry(r, len * f)),
-        deckGeo: plateGeometry(r * 0.66, len * v.deck, r * 0.2, 0.62),
-        bladeGeo: bladeGeometry(r, len, v.fin),
-        cheekGeo: plateGeometry(r * 0.68, len * v.cheek, r * 0.26, 0.48),
+        shingleGeos: v.sh.map((f, k) => shingleGeometry(r, len * f, v.lift[k])),
+        shingleY: shY.map((f) => len * (f + ((i * 5) % 3 - 1) * 0.02)),
+        patches: v.patch.map((pt) => ({
+          geo: patchGeometry(r, len * pt.l, pt.c, pt.a),
+          y: len * pt.y, dark: pt.d, centre: pt.c, arc: pt.a, len: len * pt.l,
+        })),
+        fins: v.fin.map((f) => ({
+          geo: bladeGeometry(r, len * (f.t < 0.75 ? 0.92 : 0.78), f.t),
+          y: len * f.y, z: r * f.z,
+        })),
+        grooves: v.grooves.map((f) => len * f),
       };
     });
     // Bellows joints at every boundary — the gap-closers.
@@ -576,6 +697,8 @@ function useTierMaterials() {
   return useMemo(() => {
     const steel = steelTexture();
     steel.repeat.set(2, 1);
+    const steels = [steel, steelTexture(1), steelTexture(2)];
+    steels.forEach((t) => t.repeat.set(2, 1));
     const shade = (i: number, a: string, b: string) =>
       new THREE.Color(a).lerp(new THREE.Color(b), i / 8);
     const sets: THREE.Material[][] = [
@@ -596,11 +719,12 @@ function useTierMaterials() {
         // Powder-coat, not chrome: high roughness, low metalness, no
         // clearcoat — highlight is a broad soft sheen, never a blown
         // streak. Wear varies per segment so no two modules match.
-        const wear = [0, 0.1, -0.06, 0.16, 0.03, -0.1, 0.13, 0.05, -0.03][i];
+        const wear = [0, 0.14, -0.09, 0.2, 0.04, -0.13, 0.17, 0.07, -0.05][i];
+        const skin = steels[[1, 0, 2, 1, 2, 0, 1, 2, 0][i]];
         return new THREE.MeshStandardMaterial({
-          color: shade(i, "#546a84", "#7d92ab").offsetHSL(0, 0, wear * 0.35),
-          map: steel, roughnessMap: steel, bumpMap: steel, bumpScale: 0.006,
-          roughness: 0.66 + wear,
+          color: shade(i, "#4e637e", "#7d92ab").offsetHSL(0, 0, wear * 0.4),
+          map: skin, roughnessMap: skin, bumpMap: skin, bumpScale: 0.006,
+          roughness: 0.64 + wear,
           metalness: 0.32,
           envMapIntensity: 0.5,
         });
@@ -759,7 +883,7 @@ function YardScene({
   const detailMats = useMemo(
     () => ({
       dark: new THREE.MeshStandardMaterial({
-        color: "#31445e", roughness: 0.68, metalness: 0.35,
+        color: "#42597a", map: steelTexture(2), roughness: 0.62, metalness: 0.38,
       }),
       bolt: new THREE.MeshStandardMaterial({
         color: "#7e90a8", roughness: 0.58, metalness: 0.5,
@@ -788,12 +912,26 @@ function YardScene({
     [],
   );
   const fenceTex = useMemo(() => fenceTexture(), []);
+  const hangarTex = useMemo(() => {
+    const t = hangarTexture();
+    t.repeat.set(3, 1);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
   const poolTex = useMemo(() => poolTexture(), []);
   const streakTex = useMemo(() => streakTexture(), []);
   const telsonGeo = useMemo(() => telsonGeometry(), []);
+  const telsonMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#2b3d55", roughness: 0.3, metalness: 0.68,
+        envMapIntensity: 1.0, emissive: "#0a1e42", emissiveIntensity: 0.12,
+      }),
+    [],
+  );
   const groundTex = useMemo(() => {
     const tex = concreteTexture();
-    tex.repeat.set(4, 4);
+    tex.repeat.set(7, 7);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }, []);
@@ -807,8 +945,8 @@ function YardScene({
    *  distance, height and obliquity so nine stops feel like nine places. */
   const keys = useMemo(() => {
     const hero = mobile
-      ? { pos: new THREE.Vector3(0.2, 3.4, 26), look: new THREE.Vector3(-0.3, 1.0, 0) }
-      : { pos: new THREE.Vector3(1.0, 3.45, 20.2), look: new THREE.Vector3(-0.85, 3.6, 0) };
+      ? { pos: new THREE.Vector3(0.2, 3.35, 25.2), look: new THREE.Vector3(0.15, 0.8, 0) }
+      : { pos: new THREE.Vector3(0.9, 4.15, 20.8), look: new THREE.Vector3(-0.55, 3.85, 0) };
     const dist = [15.2, 13.8, 12.4, 11.8, 12.8, 11.2, 10.2, 10.6, 11.4];
     const yOff = [1.1, 0.3, 1.6, 0.7, 0.95, 1.8, 0.4, 1.3, 0.55];
     const lookOff = [0.4, 0.1, 0.45, 0.1, 0.05, -0.4, -0.1, 0.3, -0.35];
@@ -821,10 +959,18 @@ function YardScene({
         };
       }
       if (i === 4) {
-        // Performance: focal segment whole in frame, rail clear right.
+        // Performance: focal segment WHOLE, neighbours anchoring both
+        // sides, panel left, rail clear — never a pipe crossing frame.
         return {
-          pos: new THREE.Vector3(seg.pos.x + 1.3, seg.pos.y + 0.45, 12.9),
-          look: new THREE.Vector3(seg.pos.x - 2.0, seg.pos.y + 0.6, 0),
+          pos: new THREE.Vector3(seg.pos.x + 0.6, seg.pos.y + 0.1, 16.4),
+          look: new THREE.Vector3(seg.pos.x - 1.55, seg.pos.y + 0.15, 0),
+        };
+      }
+      if (i === 3) {
+        // Shaders: active segment clear of the panel's right edge.
+        return {
+          pos: new THREE.Vector3(seg.pos.x - 0.4, seg.pos.y + 0.4, 15.4),
+          look: new THREE.Vector3(seg.pos.x + 1.9, seg.pos.y + 0.2, 0),
         };
       }
       if (i === 8) {
@@ -912,19 +1058,19 @@ function YardScene({
     sun.current.intensity = THREE.MathUtils.lerp(ground.sun, 0.6, finale);
     sun.current.color.copy(ground.sunColor).lerp(new THREE.Color("#bcd3ff"), finale);
     rim.current.intensity = 0.65 + finale * 0.25;
-    stingLight.current.intensity = 0.7 + finale * 9;
+    stingLight.current.intensity = 0.5 + finale * 4.6;
     tipMat.current.emissiveIntensity =
-      0.35 + finale * 3.1 + (frozen ? 0 : Math.sin(t * 1.6) * 0.12);
+      0.3 + finale * 2.0 + (frozen ? 0 : Math.sin(t * 1.6) * 0.1);
     streakMat.current.opacity = 0.03 + finale * 0.42;
     poolMat.current.opacity = 0.04 + finale * 0.58;
     for (const p of paintMats.current) {
       if (p?.m) p.m.opacity = p.base * (1 - night * 0.8);
     }
     groundMat.current.color
-      .set("#97aac0")
+      .set("#71869e")
       .lerp(new THREE.Color("#131e2f"), night);
     groundMat.current.envMapIntensity = 0.85 * (1 - night * 0.9);
-    groundMat.current.roughness = 0.34 + night * 0.18;
+    groundMat.current.roughness = 0.26 + night * 0.18;
     silhouette.color.set("#5d738f").lerp(new THREE.Color("#1a2639"), night);
     sunSprite.current.opacity = (j.ground === 0 ? 0.55 : 0.2) * (1 - finale);
     tail.current.position.y = -0.2 * finale + (frozen ? 0 : Math.sin(t * 0.5) * 0.02);
@@ -934,10 +1080,10 @@ function YardScene({
     const heroAmt = mobile
       ? 1 - THREE.MathUtils.smoothstep(p, 0.05, 0.95)
       : 0;
-    tail.current.rotation.y = heroAmt * -0.42;
+    tail.current.rotation.y = heroAmt * -0.36;
     // Whole curve in one portrait frame: base, arc and sting above the
     // sheet; scale returns to 1 as the camera travels to station 01.
-    tail.current.scale.setScalar(1 - heroAmt * 0.3);
+    tail.current.scale.setScalar(1 - heroAmt * 0.24);
 
     // Segment split + active emphasis.
     explode.current = THREE.MathUtils.damp(explode.current, j.explodeTarget, 7, step);
@@ -992,7 +1138,9 @@ function YardScene({
       g.scale.set(s, 1, s);
     });
     telsonMeshes.current.forEach((m) => {
-      if (m && m.material !== tierMats[j.tier][8]) m.material = tierMats[j.tier][8];
+      if (!m) return;
+      const want = j.tier === 2 ? telsonMat : tierMats[j.tier][8];
+      if (m.material !== want) m.material = want;
     });
   });
 
@@ -1027,7 +1175,7 @@ function YardScene({
         intensity={0.65}
         color="#7fb0ff"
       />
-      <pointLight ref={stingLight} position={[6.55, 0.55, 0.9]} intensity={2.5} color="#1e6bff" distance={10} decay={2} />
+      <pointLight ref={stingLight} position={[6.55, 0.4, 1.1]} intensity={1.4} color="#4d8dff" distance={7.5} decay={2} />
       {/* Dawn environment for the steel: warm horizon strip, cool sky,
           one blue rim card. No HDR fetch. */}
       <Environment resolution={qa ? 64 : 256}>
@@ -1062,46 +1210,78 @@ function YardScene({
         {/* ONE hero building, authored: hangar door with ribs and a
             personnel door, window strip, parapet, roof plant, wall
             lights. Everything behind it is fog silhouette only. */}
-        <group position={[-15, 0, -19]} rotation={[0, 0.16, 0]}>
-          <mesh position={[0, 2.6, 0]} material={silhouette} castShadow receiveShadow>
-            <boxGeometry args={[17, 5.2, 6]} />
+        <group position={[-13, 0, -17.5]} rotation={[0, 0.14, 0]}>
+          <mesh position={[0, 2.9, 0]} castShadow receiveShadow>
+            <boxGeometry args={[19, 5.8, 6.5]} />
+            <meshStandardMaterial map={hangarTex} color="#aebfd2" roughness={0.82} metalness={0.12} />
           </mesh>
-          <mesh position={[0, 5.34, 0]} material={detailMats.dark}>
-            <boxGeometry args={[17.5, 0.3, 6.5]} />
+          {/* gabled roof: two slabs meeting at a ridge, overhang shadow */}
+          {[-1, 1].map((side) => (
+            <mesh
+              key={side}
+              position={[0, 6.28, side * 1.72]}
+              rotation={[side * 0.24, 0, 0]}
+              castShadow
+              material={detailMats.dark}
+            >
+              <boxGeometry args={[19.7, 0.16, 3.9]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 6.72, 0]} material={detailMats.jointRib}>
+            <boxGeometry args={[19.7, 0.14, 0.34]} />
           </mesh>
-          <mesh position={[-4.6, 5.85, -0.8]} material={detailMats.jointRib}>
+          {/* corner downpipes + louvre vents: scale cues a slab never has */}
+          {[-9.2, 9.2].map((x) => (
+            <mesh key={x} position={[x, 2.9, 3.34]} material={detailMats.jointRib}>
+              <cylinderGeometry args={[0.07, 0.07, 5.8, 10]} />
+            </mesh>
+          ))}
+          {[1.8, 7.6].map((x) => (
+            <group key={`louvre-${x}`} position={[x, 4.7, 3.3]}>
+              {[0, 1, 2, 3].map((k) => (
+                <mesh key={k} position={[0, -k * 0.13, 0]} rotation={[0.5, 0, 0]} material={detailMats.dark}>
+                  <boxGeometry args={[1.15, 0.07, 0.1]} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          <mesh position={[-4.6, 6.55, -0.8]} material={detailMats.jointRib}>
             <boxGeometry args={[2.6, 0.75, 1.8]} />
           </mesh>
-          <mesh position={[3.4, 5.72, 0.6]} material={detailMats.dark}>
+          <mesh position={[3.4, 6.42, 0.6]} material={detailMats.dark}>
             <boxGeometry args={[1.6, 0.5, 1.3]} />
           </mesh>
           {/* main hangar door, ribbed, slightly proud of the wall */}
-          <mesh position={[-2.2, 1.95, 3.06]} material={detailMats.core}>
+          <mesh position={[-2.2, 1.95, 3.32]} material={detailMats.core}>
             <boxGeometry args={[8.6, 3.9, 0.14]} />
           </mesh>
           {Array.from({ length: 9 }, (_, k) => (
-            <mesh key={k} position={[-6.1 + k * 0.98, 1.95, 3.16]} material={detailMats.jointRib}>
+            <mesh key={k} position={[-6.1 + k * 0.98, 1.95, 3.42]} material={detailMats.jointRib}>
               <boxGeometry args={[0.1, 3.9, 0.07]} />
             </mesh>
           ))}
-          <mesh position={[-2.2, 3.98, 3.14]} material={detailMats.dark}>
+          <mesh position={[-2.2, 3.98, 3.4]} material={detailMats.dark}>
             <boxGeometry args={[8.9, 0.22, 0.16]} />
           </mesh>
           {/* personnel door + step + wall light */}
-          <mesh position={[4.4, 1.05, 3.07]} material={detailMats.dark}>
+          <mesh position={[4.4, 1.05, 3.33]} material={detailMats.dark}>
             <boxGeometry args={[0.95, 2.1, 0.12]} />
           </mesh>
-          <mesh position={[4.4, 0.09, 3.45]} receiveShadow>
+          <mesh position={[4.4, 0.09, 3.7]} receiveShadow>
             <boxGeometry args={[1.5, 0.18, 0.8]} />
             <meshStandardMaterial color="#7d90aa" roughness={0.9} />
           </mesh>
-          <mesh position={[4.4, 2.42, 3.16]}>
+          <mesh position={[4.4, 2.42, 3.42]}>
             <boxGeometry args={[0.34, 0.1, 0.12]} />
             <meshStandardMaterial color="#3a475c" emissive="#ffd9ae" emissiveIntensity={1.8} />
           </mesh>
           {/* window strip right of the door, two lit warm */}
           {[5.9, 7.1].map((x, k) => (
-            <mesh key={x} position={[x, 3.1, 3.05]}>
+            <group key={x}>
+            <mesh position={[x, 3.1, 3.29]} material={detailMats.dark}>
+              <boxGeometry args={[1.09, 1.29, 0.06]} />
+            </mesh>
+            <mesh position={[x, 3.1, 3.31]}>
               <boxGeometry args={[0.95, 1.15, 0.08]} />
               <meshStandardMaterial
                 color={k === 0 ? "#ffcd96" : "#22334c"}
@@ -1110,28 +1290,73 @@ function YardScene({
                 roughness={0.35}
               />
             </mesh>
+            <mesh position={[x, 3.1, 3.36]} material={detailMats.dark}>
+              <boxGeometry args={[0.06, 1.15, 0.03]} />
+            </mesh>
+            <mesh position={[x, 3.1, 3.36]} material={detailMats.dark}>
+              <boxGeometry args={[0.95, 0.06, 0.03]} />
+            </mesh>
+            </group>
           ))}
           {/* painted yard sign on the wall */}
-          <mesh position={[6.5, 4.35, 3.06]}>
+          <mesh position={[6.5, 4.35, 3.32]}>
             <boxGeometry args={[2.6, 0.62, 0.07]} />
             <meshStandardMaterial color="#16233a" roughness={0.7} />
           </mesh>
-          <mesh position={[6.5, 4.35, 3.11]}>
-            <boxGeometry args={[2.3, 0.13, 0.02]} />
-            <meshStandardMaterial color="#eef3f9" roughness={0.6} />
-          </mesh>
         </group>
-        {/* distant silhouettes dissolving into fog — no windows, no detail */}
-        {[
-          { x: 9, w: 15, h: 3.4, z: -38 },
-          { x: 24, w: 12, h: 2.6, z: -34 },
-          { x: -27, w: 13, h: 2.9, z: -36 },
-        ].map((b, i) => (
-          <mesh key={i} position={[b.x, b.h / 2, b.z]}>
-            <boxGeometry args={[b.w, b.h, 5]} />
-            <meshStandardMaterial color="#687f9c" roughness={0.95} />
+        {/* Control hut, authored small: overhang roof, lit window band,
+            door, step, wall light — a place with a person scale. */}
+        <group position={[14.8, 0, -15.5]} rotation={[0, -0.22, 0]}>
+          <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+            <boxGeometry args={[6.4, 3.1, 4.2]} />
+            <meshStandardMaterial map={hangarTex} color="#9fb2c8" roughness={0.85} metalness={0.1} />
           </mesh>
-        ))}
+          <mesh position={[0, 3.32, 0]} castShadow material={detailMats.dark}>
+            <boxGeometry args={[7.1, 0.24, 4.9]} />
+          </mesh>
+          <mesh position={[-1.4, 3.72, -0.6]} material={detailMats.jointRib}>
+            <boxGeometry args={[1.5, 0.55, 1.1]} />
+          </mesh>
+          {[-2.2, -0.9, 0.4].map((x, k) => (
+            <group key={x}>
+            <mesh position={[x, 2.05, 2.12]} material={detailMats.dark}>
+              <boxGeometry args={[1.19, 1.24, 0.06]} />
+            </mesh>
+            <mesh position={[x, 2.05, 2.14]}>
+              <boxGeometry args={[1.05, 1.1, 0.08]} />
+              <meshStandardMaterial
+                color={k === 1 ? "#ffcd96" : "#22334c"}
+                emissive={k === 1 ? "#ffb37c" : "#0b1220"}
+                emissiveIntensity={k === 1 ? 0.9 : 0}
+                roughness={0.3}
+              />
+            </mesh>
+            <mesh position={[x, 2.05, 2.19]} material={detailMats.dark}>
+              <boxGeometry args={[0.06, 1.1, 0.03]} />
+            </mesh>
+            <mesh position={[x, 2.05, 2.19]} material={detailMats.dark}>
+              <boxGeometry args={[1.05, 0.06, 0.03]} />
+            </mesh>
+            </group>
+          ))}
+          <mesh position={[2.1, 1.05, 2.14]} material={detailMats.dark}>
+            <boxGeometry args={[0.95, 2.1, 0.1]} />
+          </mesh>
+          <mesh position={[2.1, 0.09, 2.55]} receiveShadow>
+            <boxGeometry args={[1.5, 0.18, 0.85]} />
+            <meshStandardMaterial color="#7d90aa" roughness={0.9} />
+          </mesh>
+          <mesh position={[2.1, 2.42, 2.2]}>
+            <boxGeometry args={[0.34, 0.1, 0.12]} />
+            <meshStandardMaterial color="#3a475c" emissive="#ffd9ae" emissiveIntensity={1.8} />
+          </mesh>
+          {/* bollards guarding the hut corner */}
+          {[-3.4, 3.4].map((x) => (
+            <mesh key={x} position={[x, 0.42, 2.9]} castShadow material={detailMats.dark}>
+              <cylinderGeometry args={[0.11, 0.13, 0.84, 12]} />
+            </mesh>
+          ))}
+        </group>
         {/* antenna mast on the far hangar */}
         <group position={[-6.2, 3.4, -20.5]}>
           <mesh position={[0, 4.6, 0]} material={detailMats.dark}>
@@ -1187,6 +1412,62 @@ function YardScene({
           <cylinderGeometry args={[0.04, 0.04, 37, 10]} />
           <meshStandardMaterial color="#5d6f88" roughness={0.55} metalness={0.6} />
         </mesh>
+        <mesh position={[0, 0.62, -16.5]}>
+          <planeGeometry args={[37, 1.24]} />
+          <meshStandardMaterial
+            map={fenceTex} transparent alphaTest={0.12}
+            side={THREE.DoubleSide} roughness={0.5} metalness={0.6}
+            color="#c9d6e6"
+          />
+        </mesh>
+        {/* Authored prop cluster by the hangar: framed crates, barrels,
+            cones — few, but each with thickness and a job. */}
+        <group position={[-8.6, 0, -11.6]} rotation={[0, 0.3, 0]}>
+          {[[0, 0.45, 0, 0], [0.95, 0.45, 0.15, 0.12], [0.45, 1.32, 0.05, -0.08]].map(
+            ([x, y, z, ry], i) => (
+              <group key={i} position={[x, y, z]} rotation={[0, ry, 0]}>
+                <mesh castShadow receiveShadow>
+                  <boxGeometry args={[0.9, 0.9, 0.9]} />
+                  <meshStandardMaterial color="#5d7189" roughness={0.8} metalness={0.15} />
+                </mesh>
+                <mesh position={[0, 0, 0.46]} material={detailMats.dark}>
+                  <boxGeometry args={[0.94, 0.1, 0.03]} />
+                </mesh>
+                <mesh position={[0, 0.4, 0.46]} material={detailMats.dark}>
+                  <boxGeometry args={[0.94, 0.08, 0.03]} />
+                </mesh>
+              </group>
+            ),
+          )}
+          {[1.9, 2.45].map((x, i) => (
+            <group key={`barrel-${i}`} position={[x, 0, -0.3 + i * 0.4]}>
+              <mesh position={[0, 0.44, 0]} castShadow>
+                <cylinderGeometry args={[0.3, 0.3, 0.88, 18]} />
+                <meshStandardMaterial color={i ? "#33507e" : "#46566e"} roughness={0.55} metalness={0.4} />
+              </mesh>
+              {[0.22, 0.66].map((y) => (
+                <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={detailMats.dark}>
+                  <torusGeometry args={[0.305, 0.022, 8, 24]} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+        {[[-4.9, -6.4], [8.9, -5.2]].map(([x, z], i) => (
+          <group key={`cone-${i}`} position={[x, 0, z]}>
+            <mesh position={[0, 0.03, 0]} receiveShadow material={detailMats.dark}>
+              <boxGeometry args={[0.42, 0.06, 0.42]} />
+            </mesh>
+            <mesh position={[0, 0.34, 0]} castShadow>
+              <coneGeometry args={[0.19, 0.62, 18]} />
+              <meshStandardMaterial color="#96604a" roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0.36, 0]}>
+              <cylinderGeometry args={[0.125, 0.15, 0.13, 18]} />
+              <meshStandardMaterial color="#eef3f9" roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
         {/* yard props with material thickness: jersey barriers, crates,
             barrels, cones — the yard is a place, not a stage flat */}
         {[[-12.6, -3.4, 0.22]].map(([x, z, ry], i) => (
@@ -1235,113 +1516,96 @@ function YardScene({
                 journey.current.onPick?.(i);
               }}
             />
-            {/* Three overlapping armour shingles over the dark core —
-                raised rear lips, chamfers catching dawn, front edges
-                tucked under the next plate. No flat panel anywhere. */}
+            {/* Overlapping armour shingles over the dark core — count,
+                length and lift authored per segment. */}
             {seg.shingleGeos.map((geo, k) => (
               <mesh
                 key={`shingle-${k}`}
                 geometry={geo}
-                position={[0, seg.len * ([-0.34, -0.05, 0.26].map((f, kk) => f + ((i * 7 + kk * 3) % 5 - 2) * 0.018))[k], 0]}
+                position={[0, seg.shingleY[k], 0]}
                 castShadow
                 receiveShadow
                 material={tierMats[2][i]}
                 ref={(el) => { tierMeshes.current[i][k] = el; }}
               />
             ))}
-            {/* Overlapping dorsal deck plates, bolted down. */}
-            {[-0.2, 0.14].map((fy, k) => (
-              <mesh
-                key={`deck-${k}`}
-                geometry={seg.deckGeo}
-                position={[seg.r * (0.8 - k * 0.03), seg.len * (fy + (i % 3 - 1) * 0.03), (k === 0 ? 1 : -1) * seg.r * 0.07 * (i % 2 ? 1 : -1)]}
-                rotation={[0, Math.PI / 2, 0]}
-                castShadow
-                receiveShadow
-                material={k === 0 ? detailMats.dark : tierMats[2][i]}
-                ref={k === 1 ? (el) => { tierMeshes.current[i][3] = el; } : undefined}
-              />
-            ))}
-            {/* Swept dorsal blade, rooted in the deck. */}
-            <mesh
-              geometry={seg.bladeGeo}
-              position={[seg.r * 0.94, seg.len * 0.04, 0]}
-              castShadow
-              material={tierMats[2][i]}
-              ref={(el) => { tierMeshes.current[i][4] = el; }}
-            />
-            {/* Overlapping cheek plates per flank, seated on the shingle
-                surface, each overlapping the one ahead. */}
-            {[1, -1].map((side) =>
-              [-0.19, 0.15].map((fy, k) => (
+            {/* Curved inset patches, edges sunk into the skin — the
+                plate belongs to the body. Placement differs per module;
+                rivets sit only along each patch's rear edge, in a row
+                that explains itself. */}
+            {seg.patches.map((pt, k) => (
+              <group key={`patch-${k}`}>
                 <mesh
-                  key={`cheek-${side}-${k}`}
-                  geometry={seg.cheekGeo}
-                  position={[
-                    -seg.r * 0.04,
-                    seg.len * (fy + ((i + k) % 3 - 1) * 0.035),
-                    side * seg.r * (0.78 - k * 0.025),
-                  ]}
-                  rotation={side === 1 ? [0.1, 0, 0] : [Math.PI - 0.1, 0, 0]}
+                  geometry={pt.geo}
+                  position={[0, pt.y, 0]}
                   castShadow
                   receiveShadow
-                  material={k === 0 ? detailMats.dark : tierMats[2][i]}
-                  ref={k === 1 ? (el) => {
-                    tierMeshes.current[i][5 + (side === 1 ? 0 : 2) + k] = el;
-                  } : undefined}
+                  material={pt.dark ? detailMats.dark : tierMats[2][i]}
+                  ref={pt.dark ? undefined : (el) => {
+                    tierMeshes.current[i][3 + k] = el;
+                  }}
                 />
-              )),
-            )}
-            {/* Hex bolts SEATED: washer disc on the plate surface, bolt
-                shank sunk into it, head proud by a hair. Deck row: */}
-            {[
-              [seg.r * 0.99, -seg.len * 0.34, seg.r * 0.24],
-              [seg.r * 0.99, -seg.len * 0.34, -seg.r * 0.24],
-              [seg.r * 0.96, seg.len * 0.28, seg.r * 0.24],
-              [seg.r * 0.96, seg.len * 0.28, -seg.r * 0.24],
-            ].map((p, k) => (
-              <group key={`bolt-${k}`} position={p as [number, number, number]}>
-                <mesh rotation={[0, 0, Math.PI / 2]} material={detailMats.dark}>
-                  <cylinderGeometry args={[seg.r * 0.105, seg.r * 0.105, seg.r * 0.035, 18]} />
-                </mesh>
-                <mesh
-                  position={[seg.r * 0.035, 0, 0]}
-                  rotation={[0, 0, Math.PI / 2]}
-                  material={detailMats.bolt}
-                >
-                  <cylinderGeometry args={[seg.r * 0.068, seg.r * 0.068, seg.r * 0.07, 6]} />
-                </mesh>
+                {[-0.32, 0, 0.32].map((f) => {
+                  const a = pt.centre + f * pt.arc;
+                  const [px, pz] = sectionPoint(a);
+                  return (
+                    <mesh
+                      key={f}
+                      position={[
+                        px * seg.r * 1.045,
+                        pt.y - pt.len * 0.4,
+                        pz * seg.r * 1.045,
+                      ]}
+                      material={detailMats.bolt}
+                    >
+                      <sphereGeometry args={[seg.r * 0.042, 12, 10]} />
+                    </mesh>
+                  );
+                })}
               </group>
             ))}
-            {/* Flank bolt rows, seated on the cheek plates. */}
-            {[1, -1].map((side) =>
-              [-0.3, -0.08, 0.04, 0.26].map((fy) => (
-                <group
-                  key={`cbolt-${side}-${fy}`}
-                  position={[seg.r * 0.22, seg.len * fy, side * seg.r * 1.0]}
+            {/* Dorsal fin grammar varies: low ridge, tall sculpt, or
+                twin blades — rooted in a cast fairing, crest tapered. */}
+            {seg.fins.map((fin, k) => (
+              <group key={`fin-${k}`}>
+                <mesh
+                  position={[seg.r * 0.88, fin.y, fin.z]}
+                  scale={[0.55, 1.5, 0.8]}
+                  castShadow
+                  material={detailMats.dark}
                 >
-                  <mesh rotation={[Math.PI / 2, 0, 0]} material={detailMats.dark}>
-                    <cylinderGeometry args={[seg.r * 0.095, seg.r * 0.095, seg.r * 0.03, 18]} />
-                  </mesh>
-                  <mesh
-                    position={[0, 0, side * seg.r * 0.032]}
-                    rotation={[Math.PI / 2, 0, 0]}
-                    material={detailMats.bolt}
-                  >
-                    <cylinderGeometry args={[seg.r * 0.06, seg.r * 0.06, seg.r * 0.065, 6]} />
-                  </mesh>
-                </group>
-              )),
-            )}
-            {/* Vent slits recessed flush into the camera flank. */}
-            {(i % 3 === 1 ? [-0.28, -0.12, 0.04, 0.2] : i % 3 === 2 ? [-0.16, 0.02] : [-0.24, -0.1, 0.04]).map((fy) => (
+                  <sphereGeometry args={[seg.r * 0.34, 20, 14]} />
+                </mesh>
+                <mesh
+                  geometry={fin.geo}
+                  position={[seg.r * 0.92, fin.y, fin.z]}
+                  castShadow
+                  material={tierMats[2][i]}
+                  ref={(el) => { tierMeshes.current[i][5 + k] = el; }}
+                />
+              </group>
+            ))}
+            {/* Machined groove rings at authored positions. */}
+            {seg.grooves.map((gy) => (
+              <mesh
+                key={`groove-${gy}`}
+                geometry={bandGeometry(seg.r, seg.len * 0.016, 1.012)}
+                position={[0, gy, 0]}
+                material={detailMats.vent}
+              />
+            ))}
+            {/* Vent slits sunk flush into the camera flank, count and
+                rhythm varying by segment. */}
+            {(i % 3 === 1 ? [-0.3, -0.14, 0.02, 0.18]
+              : i % 3 === 2 ? [-0.18, 0.0]
+              : [-0.26, -0.11, 0.04]).map((fy) => (
               <mesh
                 key={`vent-${fy}`}
-                position={[-seg.r * 0.38, seg.len * fy, seg.r * 0.9]}
-                rotation={[0, 0, 0.18]}
+                position={[-seg.r * 0.34, seg.len * fy, -seg.r * 0.9]}
+                rotation={[0.12, 0, 0.16]}
                 material={detailMats.vent}
               >
-                <boxGeometry args={[seg.r * 0.42, seg.r * 0.07, seg.r * 0.05]} />
+                <boxGeometry args={[seg.r * 0.4, seg.r * 0.065, seg.r * 0.06]} />
               </mesh>
             ))}
             {/* Rear collar + recessed emissive seam in the joint groove
@@ -1396,7 +1660,7 @@ function YardScene({
             geometry={armourGeometry(0.4, 0.9)}
             position={[0, 0.1, 0]}
             castShadow
-            material={tierMats[2][8]}
+            material={telsonMat}
             ref={(el) => { telsonMeshes.current[0] = el; }}
           />
           <mesh
@@ -1409,7 +1673,7 @@ function YardScene({
             geometry={telsonGeo}
             position={[0, 0.34, 0]}
             castShadow
-            material={tierMats[2][8]}
+            material={telsonMat}
             ref={(el) => { telsonMeshes.current[1] = el; }}
           />
           {/* emissive needle at the very point */}
@@ -1457,8 +1721,8 @@ function YardScene({
           map={groundTex}
           bumpMap={groundTex}
           bumpScale={0.22}
-          color="#97aac0"
-          roughness={0.34}
+          color="#71869e"
+          roughness={0.26}
           metalness={0.04}
           envMapIntensity={0.85}
         />
@@ -1487,10 +1751,21 @@ function YardScene({
         >
           <circleGeometry args={[1, 36]} />
           <meshStandardMaterial
-            color="#5f738c" roughness={0.12} metalness={0.3}
-            transparent opacity={0.55} envMapIntensity={1.3}
+            color="#4d637e" roughness={0.06} metalness={0.35}
+            transparent opacity={0.72} envMapIntensity={1.6}
             alphaMap={poolTex} depthWrite={false}
           />
+        </mesh>
+      ))}
+      {/* Drain channel: dark trench + grate slats, water's address. */}
+      <mesh position={[0, 0.012, -7.6]} receiveShadow>
+        <boxGeometry args={[30, 0.025, 0.42]} />
+        <meshStandardMaterial color="#2c3c52" roughness={0.35} metalness={0.3} />
+      </mesh>
+      {Array.from({ length: 40 }, (_, i) => (
+        <mesh key={`grate-${i}`} position={[-14.6 + i * 0.75, 0.028, -7.6]}>
+          <boxGeometry args={[0.34, 0.02, 0.4]} />
+          <meshStandardMaterial color="#5d7189" roughness={0.5} metalness={0.6} />
         </mesh>
       ))}
       {/* Centreline dashes running under the tail. */}
@@ -1498,7 +1773,7 @@ function YardScene({
         <mesh
           key={`dash-${i}`}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[-8.6 + i * 1.72, 0.015, 3.05]}
+          position={[-8.6 + i * 1.72, 0.015, 3.31]}
         >
           <planeGeometry args={[0.95, 0.14]} />
           <meshBasicMaterial
@@ -1540,7 +1815,7 @@ function YardScene({
           </mesh>
           <mesh
             rotation={[-Math.PI / 2, 0, 0]}
-            position={[seg.pos.x, 0.018, 3.05]}
+            position={[seg.pos.x, 0.018, 3.31]}
           >
             <circleGeometry args={[0.16, 28]} />
             <meshBasicMaterial
