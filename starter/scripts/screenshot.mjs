@@ -102,7 +102,7 @@ for (const shot of only ? shots.filter((x) => only.includes(x.name)) : shots) {
   if (shot.at > 0 && shot.url.includes("gl=1")) {
     const want = String(Math.min(shot.at, 9)).padStart(2, "0");
     await page.waitForFunction(
-      (w) => document.querySelector(".rail-btn.on .rail-num")?.textContent === w,
+      (w) => document.querySelector(".rail-btn.on .rail-num")?.textContent?.startsWith(w),
       want, { timeout: 30000 },
     ).catch(() => console.log(`${shot.name} rail-wait timeout (want ${want})`));
   }

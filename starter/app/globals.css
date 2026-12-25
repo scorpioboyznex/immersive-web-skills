@@ -880,3 +880,199 @@ section, footer { position: relative; z-index: 2; }
   .station-ghost { font-size: 24vw; }
   .station--left .station-ghost, .station--right .station-ghost { right: 2vw; left: auto; }
 }
+
+/* ---------- round 3 (audit 7,51): composition, not overlay ----------
+   Scrim feathers into the room over ~170px; the loom sits whole in
+   its visual zone. No hard rectangle ever slices the cloth. */
+.top {
+  background: linear-gradient(180deg, rgba(7, 11, 18, 0.97) 72%, rgba(7, 11, 18, 0));
+  padding-bottom: 30px;
+}
+.motion-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: none;
+  border: 2px solid var(--silver); margin-right: 9px;
+}
+.motion-dot.on { background: var(--thread); border-color: var(--thread); box-shadow: 0 0 10px rgba(46,124,246,0.8); }
+.hero h1, .station h2, .finale h2, .footer-mark {
+  font-variation-settings: "wdth" 78, "opsz" 96;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+}
+.hero-copy {
+  max-width: 790px;
+  padding: 42px 185px 40px 44px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.96) 0%, rgba(7,11,18,0.94) 58%, rgba(7,11,18,0.55) 82%, rgba(7,11,18,0) 100%);
+  border-left: 2px solid var(--thread);
+  box-shadow: none;
+}
+.station-copy {
+  width: min(660px, 100%);
+  padding: 36px 165px 34px 36px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 60%, rgba(7,11,18,0.5) 84%, rgba(7,11,18,0) 100%);
+  border: 0;
+  border-left: 2px solid var(--thread);
+  box-shadow: none;
+}
+.station--right .station-copy {
+  padding: 36px 36px 34px 165px;
+  background: linear-gradient(270deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 60%, rgba(7,11,18,0.5) 84%, rgba(7,11,18,0) 100%);
+  border-left: 0;
+  border-right: 2px solid var(--thread);
+}
+/* chapter rhythm: panel height/anchor varies, ghost whole in frame */
+.station:nth-of-type(3n) { align-items: flex-start; padding-top: 15svh; }
+.station:nth-of-type(3n+1) { align-items: flex-end; padding-bottom: 13svh; }
+.station-ghost { font-size: 10.5vw; top: 16%; transform: none; }
+.station--left .station-ghost { right: 118px; left: auto; }
+.station--right .station-ghost { left: 56px; right: auto; }
+.finale-copy {
+  max-width: 840px;
+  padding: 40px 185px 42px 44px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.96) 0%, rgba(7,11,18,0.94) 58%, rgba(7,11,18,0.5) 84%, rgba(7,11,18,0) 100%);
+  box-shadow: none;
+}
+/* install label: grid that can never spill its button */
+.label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+}
+.label code { min-width: 0; }
+.label--large { max-width: 600px; }
+.label--large code { font-size: clamp(0.95rem, 1.6vw, 1.18rem); }
+.rail-count { writing-mode: horizontal-tb; font-size: 10.5px; letter-spacing: 0.04em; }
+
+/* gl0: elevation scale-to-fit inside the visual zone, never behind copy */
+.fallback-wrap, .poster {
+  inset: 0 0 0 auto;
+  width: min(57vw, 880px);
+  padding: 84px 96px 56px 0;
+}
+.gl0 .station, .gl0 .station--right { justify-content: flex-start; padding-right: clamp(20px, 6vw, 96px); }
+.gl0 .station--right .station-copy {
+  padding: 36px 165px 34px 36px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 60%, rgba(7,11,18,0.5) 84%, rgba(7,11,18,0) 100%);
+  border-right: 0;
+  border-left: 2px solid var(--thread);
+}
+
+@media (max-width: 720px) {
+  /* header solid; logo-only wordmark so Motion state + GitHub + Install fit */
+  .top {
+    padding: 12px 16px 22px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.98) 74%, rgba(7,11,18,0));
+  }
+  .wordmark { font-size: 0; gap: 0; }
+  .wordmark svg { width: 28px; height: 28px; }
+  .top-btn--gh { display: inline-flex; }
+  .top-btn { padding: 8px 11px; font-size: 13.5px; }
+  .rail { padding: 4px 6px; }
+  .rail-btn { width: 38px; height: 44px; }
+
+  /* hero: copy compact in top ~58%, loom stage owns bottom ~40% */
+  .hero { padding: 82px 20px 84px; align-items: flex-start; }
+  .hero-copy {
+    padding: 20px 20px 46px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.94) 72%, rgba(7,11,18,0) 100%);
+    border-left: 2px solid var(--thread);
+  }
+  .hero h1 { font-size: clamp(2.7rem, 13.5vw, 3.6rem); line-height: 0.94; }
+  .lede { margin: 16px 0 18px; font-size: 1rem; line-height: 1.5; }
+  .hero-hint { margin-top: 14px; font-size: 14px; }
+  .scroll-cue { bottom: 70px; }
+
+  /* stations: close cloth crop above, sheet fits incl. T4 */
+  .station { padding: 0 0 66px; align-items: flex-end; }
+  .station:nth-of-type(3n), .station:nth-of-type(3n+1) {
+    align-items: flex-end; padding-top: 0; padding-bottom: 66px;
+  }
+  .station-ghost { top: 74px; font-size: 19vw; }
+  .station--left .station-ghost, .station--right .station-ghost { right: 16px; left: auto; }
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    width: 100%;
+    max-height: 65svh;
+    padding: 16px 20px 18px;
+    background: var(--bone);
+    border: 0;
+    border-top: 3px solid var(--thread);
+  }
+  .station h2 { font-size: 1.95rem; }
+  .station-desc { margin: 12px 0 16px; font-size: 0.97rem; line-height: 1.5; }
+  .station-spec { margin-top: 16px; padding-top: 10px; }
+  .demo { gap: 10px; }
+  .choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choice { justify-self: stretch; justify-content: center; gap: 7px; padding: 9px 6px; font-size: 13.5px; text-align: center; }
+  .weave-chip { width: 19px; height: 19px; }
+  .tier { min-height: 43px; padding: 5px 8px; }
+  .readout { font-size: 12px; line-height: 1.55; }
+
+  /* finale: copy top, cut cloth stage below */
+  .finale { padding: 82px 20px 84px; align-items: flex-start; }
+  .finale-copy {
+    padding: 20px 20px 48px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.94) 74%, rgba(7,11,18,0) 100%);
+  }
+  .finale-copy > svg { width: 36px; height: 36px; }
+  .finale h2 { font-size: clamp(2.9rem, 13.5vw, 3.8rem); margin: 14px 0 12px; }
+  .finale p { font-size: 0.97rem; line-height: 1.55; margin-bottom: 16px; }
+  .finale-skills { margin-bottom: 18px; padding-top: 12px; gap: 6px 16px; }
+
+  /* gl0 mobile: elevation in top zone under solid header, sheet below */
+  .fallback-wrap, .poster {
+    inset: 58px 0 auto 0;
+    width: 100%;
+    height: 34svh;
+    padding: 0 12px;
+  }
+  .fallback-wrap .elevation, .poster .elevation { transform: none; }
+}
+
+/* round 3b: iteration from real renders */
+.finale { background: none; }
+.lede { max-width: 40ch; }
+.label { max-width: 542px; }
+@media (max-width: 720px) {
+  .station-ghost { display: none; }
+  .hero { padding-top: 78px; }
+  .hero-copy { padding: 16px 20px 40px; }
+  .hero h1 { font-size: clamp(2.45rem, 12vw, 3.2rem); }
+  .lede { margin: 13px 0 15px; font-size: 0.97rem; }
+  .label { padding: 11px 12px; }
+  .hero-hint { font-size: 13.5px; margin-top: 12px; }
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    max-height: 70svh;
+  }
+  .station h2 { font-size: 1.85rem; }
+  .station-desc { font-size: 0.94rem; margin: 10px 0 13px; }
+  .tier { min-height: 41px; }
+  .choice { font-size: 12.5px; gap: 5px; padding: 9px 4px; }
+  .weave-chip { width: 16px; height: 16px; }
+  .finale { padding-top: 78px; }
+  .finale-copy { padding: 16px 20px 42px; }
+  .finale h2 { font-size: clamp(2.6rem, 12.5vw, 3.4rem); }
+  .label--large { padding: 13px 12px; }
+  .label--large code { font-size: 12px; }
+  .label--large > svg { display: block; width: 30px; height: 30px; }
+}
+
+/* round 3c */
+.label--large { max-width: 600px; }
+.label--large code { font-size: 1.06rem; }
+.station:nth-of-type(3n) { padding-top: 10.5svh; }
+.station:nth-of-type(3n+1) { padding-bottom: 9svh; }
+.tier { min-height: 46px; }
+@media (max-width: 720px) {
+  .tier { min-height: 44px; }
+  .finale-copy {
+    padding-bottom: 34px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 88%, rgba(7,11,18,0) 100%);
+  }
+  .label--large code { font-size: 12px; }
+}
+@media (max-width: 720px) {
+  .choice { font-size: 12px; }
+  .weave-chip { width: 15px; height: 15px; }
+  .finale-copy { background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 93%, rgba(7,11,18,0) 100%); }
+}

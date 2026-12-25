@@ -39,7 +39,7 @@ function FrameMat({ tier }: { tier: Tier }) {
         <meshStandardMaterial color="#05070C" roughness={0.22} metalness={0.9} emissive="#0A1E44" emissiveIntensity={0.35} />
       );
     default:
-      return <meshStandardMaterial color="#33465F" roughness={0.34} metalness={0.85} />;
+      return <meshStandardMaterial color="#42597A" roughness={0.30} metalness={0.82} />;
   }
 }
 function BoneMat({ tier }: { tier: Tier }) {
@@ -106,7 +106,7 @@ const CLOTH_FRAG = /* glsl */ `
     float activeBand = clamp(floor(uWoven), 0.0, 8.0);
     bool woven = bandPos < uWoven;
 
-    vec2 g = vUv * vec2(52.0, 66.0);
+    vec2 g = vUv * vec2(24.0, 30.0);
     vec2 cell = floor(g);
     vec2 f = fract(g);
 
@@ -116,16 +116,16 @@ const CLOTH_FRAG = /* glsl */ `
     else if (uPattern < 1.5) over = step(2.0, mod(cell.x - cell.y, 4.0));
     else over = step(3.0, mod(cell.x + cell.y * 2.0, 5.0));
 
-    float warpShade = 0.88 + 0.12 * sin(f.x * 3.14159);
-    float weftShade = 0.88 + 0.12 * sin(f.y * 3.14159);
+    float warpShade = 0.945 + 0.055 * sin(f.x * 3.14159);
+    float weftShade = 0.945 + 0.055 * sin(f.y * 3.14159);
     float shade = mix(weftShade, warpShade, over);
-    float grain = 0.975 + 0.045 * hash(cell);
+    float grain = 0.99 + 0.02 * hash(cell);
 
     vec3 col = bone * shade * grain;
     // gentle vertical light falloff, warm key from upper left
-    col *= 0.90 + 0.22 * vUv.y + 0.06 * (1.0 - vUv.x);
+    col *= 0.96 + 0.10 * vUv.y + 0.03 * (1.0 - vUv.x);
     // finale: the cut cloth stays warm bone, never dirty grey
-    col = mix(col, col * vec3(1.07, 1.01, 0.90) + vec3(0.055, 0.045, 0.02), uFinale);
+    col = mix(col, vec3(0.949, 0.929, 0.878) * shade, uFinale);
 
     // unwoven: only warp threads remain, gaps are see-through
     if (!woven) {
@@ -136,9 +136,9 @@ const CLOTH_FRAG = /* glsl */ `
 
     // band seams; the active band carries the blue
     float seam = smoothstep(0.055, 0.0, fract(bandPos));
-    col = mix(col, ink, seam * 0.26);
+    col = mix(col, ink, seam * 0.16);
     if (woven && band == activeBand) {
-      col = mix(col, blue, (0.16 + 0.10 * sin(f.y * 3.14159)) * (1.0 - uFinale));
+      col = mix(col, blue, (0.10 + 0.06 * sin(f.y * 3.14159)) * (1.0 - uFinale));
       col += blue * seam * 0.55;
     }
     // one blue weft line woven through the cloth
@@ -196,12 +196,13 @@ function glowTexture(): THREE.Texture {
 /* Camera keyframes: hero, nine passes, finale. Piecewise smoothstep
    between stops so each station framing is deterministic. */
 const CAM_POS: [number, number, number][] = [
-  [-0.7, 0.55, 14.3], [0.9, 1.5, 12.3], [-1.7, 0.9, 12.7], [1.5, 0.35, 12.1],
-  [-1.3, 0.15, 11.7], [0.7, -0.25, 12.5], [-0.9, -0.65, 12.9], [1.3, -0.4, 12.3],
-  [-1.5, 0.6, 12.7], [0.5, 1.05, 12.9], [-0.5, 0.3, 13.6],
+  [-0.7, 0.55, 14.6], [0.9, 1.35, 12.4], [-1.9, 0.8, 13.5], [1.7, 0.2, 12.6],
+  [-1.5, 0.05, 12.2], [0.7, -0.1, 13.6], [-1.1, -0.7, 12.5], [1.5, -0.5, 13.7],
+  [-1.7, 0.5, 12.8], [0.5, 0.95, 13.4], [-0.5, 0.3, 13.9],
 ];
+const LOOM_ROT = [-0.05, 0.10, -0.15, 0.13, -0.10, 0.06, -0.16, 0.11, -0.07, 0.05, -0.03];
 /* Loom x per stop: copy left -> loom right, copy right -> loom left. */
-const LOOM_X = [2.05, 2.05, -1.5, 2.05, -1.5, 2.05, -1.5, 2.05, -1.5, 2.05, 2.05];
+const LOOM_X = [2.5, 2.5, -2.0, 2.5, -2.0, 2.5, -2.0, 2.5, -2.0, 2.5, 2.55];
 const CAM_TGT: [number, number, number][] = [
   [1.15, 0.25, 0], [1.3, 0.95, 0], [1.05, 0.5, 0], [1.25, 0.3, 0],
   [1.1, 0.2, 0.2], [1.2, -0.1, 0.2], [1.1, -0.35, 0.3], [1.25, -0.15, 0.3],
@@ -268,19 +269,19 @@ function Scene({
   useEffect(() => {
     const m = new THREE.Matrix4();
     const col = new THREE.Color();
-    const warpCount = mobile ? 44 : 64;
+    const warpCount = mobile ? 36 : 42;
     for (let i = 0; i < warpCount; i++) {
       const x = -2.3 + (4.6 * i) / (warpCount - 1);
       m.makeTranslation(x, 0.85, i % 2 === 0 ? -0.16 : -0.05);
       warpRef.current.setMatrixAt(i, m);
-      col.set(i % 5 === 0 ? BONE : SILVER).multiplyScalar(0.75 + (i % 7) * 0.04);
+      col.set(i % 5 === 0 ? "#B9C2CF" : STEEL).multiplyScalar(0.62 + (i % 7) * 0.05);
       warpRef.current.setColorAt(i, col);
     }
     warpRef.current.instanceMatrix.needsUpdate = true;
     if (warpRef.current.instanceColor) warpRef.current.instanceColor.needsUpdate = true;
 
-    for (let i = 0; i < 46; i++) {
-      m.makeTranslation(-2.25 + i * 0.1, 1.82, 0.12);
+    for (let i = 0; i < 31; i++) {
+      m.makeTranslation(-2.25 + i * 0.15, 1.82, 0.12);
       reedRef.current.setMatrixAt(i, m);
     }
     reedRef.current.instanceMatrix.needsUpdate = true;
@@ -328,17 +329,20 @@ function Scene({
     // responsive composition: portrait is designed, not shrunk
     const aspect = size.width / Math.max(1, size.height);
     const wide = aspect > 1.05;
-    loom.current.position.x = wide ? 2.05 : 0;
+    loom.current.position.x = wide ? 2.5 : 0;
+    const atStation =
+      THREE.MathUtils.smoothstep(p, 0.3, 0.95) *
+      (1 - THREE.MathUtils.smoothstep(p, 9.05, 9.7));
     if (wide) {
       loom.current.position.y = 0.0;
-      loom.current.scale.setScalar(1);
+      loom.current.scale.setScalar(0.94);
     } else {
-      // 0 at hero/finale (loom low, text zone solid above), 1 at stations
-      const atStation =
-        THREE.MathUtils.smoothstep(p, 0.3, 0.95) *
-        (1 - THREE.MathUtils.smoothstep(p, 9.05, 9.7));
-      loom.current.position.y = THREE.MathUtils.lerp(-3.35, 2.05, atStation);
-      loom.current.scale.setScalar(THREE.MathUtils.lerp(0.82, 0.72, atStation));
+      // hero/finale: loom owns the bottom ~40% stage; stations: close
+      // crop of cloth+shuttle above the sheet, readable at 375px
+      const baseY = THREE.MathUtils.lerp(-3.12, -2.8, finale);
+      loom.current.position.y = THREE.MathUtils.lerp(baseY, 2.5, atStation);
+      const baseScale = THREE.MathUtils.lerp(0.80, 0.88, finale);
+      loom.current.scale.setScalar(THREE.MathUtils.lerp(baseScale, 0.98, atStation));
     }
     const cam = camera as THREE.PerspectiveCamera;
     const wantFov = wide ? 42 : 52;
@@ -357,13 +361,15 @@ function Scene({
     tmpTgt.lerpVectors(aTgt, bTgt, f);
     if (wide) {
       loom.current.position.x = THREE.MathUtils.lerp(LOOM_X[i], LOOM_X[i + 1], f);
+      loom.current.rotation.y = THREE.MathUtils.lerp(LOOM_ROT[i], LOOM_ROT[i + 1], f);
       tmpTgt.x = loom.current.position.x * 0.52;
     }
     if (!wide) {
+      loom.current.rotation.y = -0.04;
       tmpPos.x *= 0.35;
-      tmpPos.z += 3.4;
+      tmpPos.z += THREE.MathUtils.lerp(2.7, 1.7, atStation);
       tmpTgt.x = 0;
-      tmpTgt.y -= 0.55;
+      tmpTgt.y -= THREE.MathUtils.lerp(0.35, 0.85, atStation);
     }
     if (allowed) {
       tmpPos.x += Math.sin(time.current * 0.24) * 0.07;
@@ -377,7 +383,7 @@ function Scene({
     colR.current.position.x = ex * 0.85;
     beam.current.position.y = ex * 0.7;
     warpG.current.position.z = ex * 0.55;
-    cardG.current.position.y = 3.95 + ex * 0.9;
+    cardG.current.position.y = 4.12 + ex * 0.9;
     cardG.current.rotation.z = allowed ? Math.sin(time.current * 0.5) * 0.012 : 0;
 
     // cloth: diagonal out of the machine; finale cuts it free to face you
@@ -439,7 +445,7 @@ function Scene({
     if ((allowed || settling) && !document.hidden) invalidate();
   });
 
-  const warpCount = mobile ? 44 : 64;
+  const warpCount = mobile ? 36 : 42;
 
   return (
     <>
@@ -456,7 +462,8 @@ function Scene({
         shadow-camera-top={7}
         shadow-camera-bottom={-7}
       />
-      <directionalLight position={[7, 3, -6]} intensity={1.25} color={THREAD} />
+      <directionalLight position={[7, 3, -6]} intensity={1.7} color={THREAD} />
+      <directionalLight position={[0, 6, -8]} intensity={1.1} color="#DCE9F8" />
       <directionalLight position={[-7, 2, -5]} intensity={0.7} color="#CFE0F5" />
       <pointLight position={[2.0, 1.6, 3.2]} intensity={7} distance={9} color={THREAD} />
 
@@ -566,7 +573,7 @@ function Scene({
           <boxGeometry args={[5.5, 0.16, 0.18]} />
           <FrameMat tier={tier} />
         </mesh>
-        <instancedMesh ref={reedRef} args={[undefined, undefined, 46]}>
+        <instancedMesh ref={reedRef} args={[undefined, undefined, 31]}>
           <boxGeometry args={[0.022, 0.5, 0.05]} />
           <meshStandardMaterial color={SILVER} roughness={0.4} metalness={0.85} />
         </instancedMesh>
@@ -578,7 +585,7 @@ function Scene({
         {/* warp threads */}
         <group ref={warpG}>
           <instancedMesh ref={warpRef} args={[undefined, undefined, warpCount]}>
-            <boxGeometry args={[0.016, 4.3, 0.016]} />
+            <boxGeometry args={[0.017, 4.3, 0.017]} />
             <meshStandardMaterial roughness={0.55} metalness={0.35} />
           </instancedMesh>
         </group>
@@ -626,10 +633,10 @@ function Scene({
         </group>
 
         {/* shuttle */}
-        <group ref={shuttle} position={[0, 1.66, 0.48]} scale={1.38}>
+        <group ref={shuttle} position={[0, 1.66, 0.48]} scale={1.62}>
           <mesh rotation-z={Math.PI / 2} scale={[1, 1, 0.52]} castShadow>
             <capsuleGeometry args={[0.14, 0.95, 6, 16]} />
-            <meshStandardMaterial color="#1B2637" roughness={0.32} metalness={0.88} />
+            <meshStandardMaterial color="#2A3C57" roughness={0.30} metalness={0.85} />
           </mesh>
           <mesh position={[0.7, 0, 0]} rotation-z={-Math.PI / 2}>
             <coneGeometry args={[0.085, 0.36, 14]} />
@@ -644,6 +651,10 @@ function Scene({
             <boxGeometry args={[0.72, 0.05, 0.06]} />
             <BoneMat tier={tier} />
           </mesh>
+          <mesh position={[0, 0.16, 0.02]}>
+            <torusGeometry args={[0.055, 0.018, 8, 18]} />
+            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+          </mesh>
           <mesh position={[0, -0.01, 0.07]} rotation-z={Math.PI / 2}>
             <cylinderGeometry args={[0.062, 0.062, 0.5, 14]} />
             <meshStandardMaterial color={THREAD} roughness={0.55} metalness={0.1} />
@@ -651,11 +662,11 @@ function Scene({
         </group>
 
         {/* giant pattern card carrying the mark */}
-        <group ref={cardG} position={[0.15, 3.95, 0.15]} scale={0.88}>
+        <group ref={cardG} position={[0.15, 4.12, 0.15]} scale={0.78}>
           {[-0.95, 0.95].map((x) => (
-            <mesh key={`cord-${x}`} position={[x, 0.85, 0]}>
-              <cylinderGeometry args={[0.016, 0.016, 1.1, 6]} />
-              <meshStandardMaterial color={STEEL} roughness={0.6} metalness={0.6} />
+            <mesh key={`strut-${x}`} position={[x, -0.86, -0.04]}>
+              <cylinderGeometry args={[0.035, 0.035, 0.78, 8]} />
+              <FrameMat tier={tier} />
             </mesh>
           ))}
           <mesh castShadow>
@@ -672,8 +683,8 @@ function Scene({
               ),
             ),
           )}
-          <mesh position={[0.35, 0, 0.06]} rotation-z={Math.PI / 2}>
-            <cylinderGeometry args={[0.028, 0.028, 3.5, 10]} />
+          <mesh position={[0.18, 0, 0.06]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.028, 0.028, 1.95, 10]} />
             <meshBasicMaterial color={THREAD} />
           </mesh>
           <mesh position={[0, 0, 0.06]} rotation-x={Math.PI / 2}>
@@ -683,16 +694,22 @@ function Scene({
         </group>
 
         {/* chained pattern cards, right side */}
-        <group position={[3.05, 0.85, -0.8]} rotation-y={-0.38} scale={0.86}>
+        <group position={[3.02, 0.85, 0.3]} rotation-y={-0.2} scale={0.9}>
           {/* bracket arm + chain: cards hang from the frame, never float */}
           <mesh position={[-0.62, 2.28, 0]} rotation-z={Math.PI / 2}>
             <cylinderGeometry args={[0.045, 0.045, 1.5, 10]} />
             <FrameMat tier={tier} />
           </mesh>
-          <mesh position={[0, 0.75, -0.06]}>
-            <cylinderGeometry args={[0.018, 0.018, 3.1, 6]} />
-            <meshStandardMaterial color={STEEL} roughness={0.5} metalness={0.8} />
+          <mesh position={[-0.56, 0.75, 0.1]}>
+            <cylinderGeometry args={[0.04, 0.04, 3.3, 8]} />
+            <FrameMat tier={tier} />
           </mesh>
+          {[0.7, -0.7].map((y) => (
+            <mesh key={`hinge-${y}`} position={[-0.58, y, 0]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.035, 0.035, 0.28, 8]} />
+              <meshStandardMaterial color={SILVER} roughness={0.35} metalness={0.9} />
+            </mesh>
+          ))}
           {[1.4, 0, -1.4].map((y, ci) => (
             <group key={ci} position={[0, y, 0]}>
               <mesh>

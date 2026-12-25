@@ -19,16 +19,16 @@ export default function Fallback2D({
   return (
     <svg
       className="elevation"
-      viewBox="0 0 1200 900"
-      preserveAspectRatio="xMidYMid slice"
+      viewBox="355 0 800 900"
+      preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label="Technical elevation of the nine-thread loom: nine warp threads, nine woven bands, one blue thread, pattern card above"
     >
       <defs>
-        <pattern id="weave" width="14" height="14" patternUnits="userSpaceOnUse">
-          <rect width="14" height="14" fill="#EDE8DC" />
-          <path d="M0 7H14M7 0V14" stroke="#C9C0AA" strokeWidth="2" />
-          <path d="M0 0L14 14" stroke="#DCD3BE" strokeWidth="1" />
+        <pattern id="weave" width="27" height="27" patternUnits="userSpaceOnUse">
+          <rect width="27" height="27" fill="#EDE8DC" />
+          <path d="M0 13.5H27M13.5 0V27" stroke="#D8CFB8" strokeWidth="2" />
+          <path d="M0 0L27 27" stroke="#E2DAC6" strokeWidth="1" />
         </pattern>
         <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="10" height="10" fill="none" />
@@ -37,9 +37,9 @@ export default function Fallback2D({
       </defs>
 
       {/* floor measure */}
-      <line x1="120" y1="812" x2="1100" y2="812" stroke="#46566E" strokeWidth="1" />
+      <line x1="400" y1="812" x2="1080" y2="812" stroke="#46566E" strokeWidth="1" />
       {Array.from({ length: 25 }, (_, i) => (
-        <line key={i} x1={140 + i * 40} y1="812" x2={140 + i * 40} y2={i % 5 === 0 ? 796 : 804} stroke="#46566E" strokeWidth="1" />
+        <line key={i} x1={410 + i * 27} y1="812" x2={410 + i * 27} y2={i % 5 === 0 ? 796 : 804} stroke="#46566E" strokeWidth="1" />
       ))}
 
       {/* back frame */}
@@ -141,7 +141,7 @@ export default function Fallback2D({
         )}
         <rect x="560" y="94" width="300" height="8" fill="#2E7CF6" />
         <circle cx="680" cy="98" r="13" fill="#2E7CF6" />
-        <text x="545" y="188" fill="#5B6B82" fontFamily="monospace" fontSize="16">
+        <text x="545" y="24" fill="#5B6B82" fontFamily="monospace" fontSize="16">
           pattern card · 9 holes · any weaver
         </text>
       </g>

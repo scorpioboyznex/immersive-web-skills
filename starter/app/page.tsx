@@ -515,8 +515,8 @@ export default function Page() {
             disabled={reduced}
             title={reduced ? "Your system asks for reduced motion" : undefined}
           >
-            {reduced ? "Motion reduced" : paused ? "Resume" : "Pause"}
-            <span className="top-btn-wide">{" motion"}</span>
+            <span className={frozen ? "motion-dot" : "motion-dot on"} aria-hidden />
+            {reduced ? "Motion reduced" : paused ? "Motion off" : "Motion on"}
           </button>
           <a className="top-btn top-btn--gh" href={REPO}>
             GitHub

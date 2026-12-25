@@ -9,6 +9,7 @@ import "./globals.css";
 // runtime request to Google, no layout shift.
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
+  axes: ["opsz", "wdth"],
   variable: "--font-bricolage",
   display: "swap",
 });
