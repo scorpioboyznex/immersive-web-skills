@@ -129,7 +129,7 @@ export default function Fallback2D({
       </g>
 
       {/* plinth, hatched section */}
-      <polygon points="44,452 150,452 128,398 66,398" className="fb-base" />
+      <polygon points="58,452 142,452 124,398 76,398" className="fb-base" />
       <line x1="58" y1="424" x2="138" y2="424" className="fb-bevel" />
 
       {/* ground line + section hatch */}
@@ -160,7 +160,7 @@ export default function Fallback2D({
           </text>
         </g>
       ))}
-      <text x="407" y="542" textAnchor="middle" className="fb-anno">
+      <text x="407" y="542" textAnchor="middle" className="fb-anno fb-anno--minor">
         NINE SEGMENTS · ONE SKILL EACH
       </text>
 
@@ -169,18 +169,18 @@ export default function Fallback2D({
         <line x1="404" y1="52" x2="404" y2="30" />
         <line x1="404" y1="30" x2="470" y2="30" />
       </g>
-      <text x="478" y="34" className="fb-anno">ARMOUR PLATE · BEVELLED</text>
+      <text x="478" y="34" className="fb-anno fb-anno--big">ARMOUR PLATE</text>
       <g className="fb-leader">
         <line x1="644" y1="176" x2="700" y2="128" />
         <line x1="700" y1="128" x2="742" y2="128" />
       </g>
-      <text x="742" y="118" textAnchor="end" className="fb-anno">BELLOWS JOINT</text>
+      <text x="742" y="118" textAnchor="end" className="fb-anno fb-anno--minor">BELLOWS JOINT</text>
       <g className="fb-leader">
         <line x1="736" y1="404" x2="690" y2="428" />
       </g>
-      <text x="682" y="432" textAnchor="end" className="fb-anno">TELSON BLADE</text>
-      <text x="16" y="34" className="fb-anno">FIG. 01 — DAWN TEST YARD</text>
-      <text x="16" y="54" className="fb-anno fb-anno--dim">SCALE — THREE STOREYS</text>
+      <text x="682" y="432" textAnchor="end" className="fb-anno fb-anno--big">TELSON BLADE</text>
+      <text x="16" y="34" className="fb-anno fb-anno--big">FIG. 01 — TEST YARD</text>
+      <text x="16" y="54" className="fb-anno fb-anno--dim fb-anno--minor">SCALE — THREE STOREYS</text>
     </svg>
   );
 }

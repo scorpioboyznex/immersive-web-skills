@@ -21,14 +21,14 @@ import type { JourneyState, Tier } from "@/lib/journey";
  * Blue glow is event-light only: active seam, sting tip, wet-ground streak.
  */
 
-const FOG = new THREE.Color("#c8d4e4");
+const FOG = new THREE.Color("#a9bccd");
 const PAPER = new THREE.Color("#e8eef6");
 const INK = new THREE.Color("#0b1220");
 const LAMP = new THREE.Color("#1e6bff");
 const STEEL = new THREE.Color("#46566e");
 
 const GROUNDS = [
-  { fog: FOG, hemi: 0.95, sun: 3.1, sunColor: new THREE.Color("#ffd9ae") },
+  { fog: FOG, hemi: 1.0, sun: 2.35, sunColor: new THREE.Color("#ffd9ae") },
   { fog: PAPER, hemi: 1.1, sun: 2.0, sunColor: new THREE.Color("#ffffff") },
   { fog: INK, hemi: 0.3, sun: 0.55, sunColor: new THREE.Color("#bcd3ff") },
 ] as const;
@@ -51,14 +51,14 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D) => void
 /** Luminance-only steel skin: brushing lines, cast speckle, scuffs. */
 function steelTexture() {
   return canvasTexture(512, (g) => {
-    g.fillStyle = "#d4d9e0";
+    g.fillStyle = "#a7b2c0";
     g.fillRect(0, 0, 512, 512);
     // Brushed grain along V (segment length).
     for (let i = 0; i < 2600; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
       const l = 24 + Math.random() * 90;
-      const v = 168 + Math.floor(Math.random() * 72);
+      const v = 138 + Math.floor(Math.random() * 52);
       g.strokeStyle = `rgba(${v},${v + 4},${v + 10},${0.07 + Math.random() * 0.12})`;
       g.lineWidth = Math.random() < 0.12 ? 1.6 : 0.7;
       g.beginPath();
@@ -76,7 +76,7 @@ function steelTexture() {
     for (let i = 0; i < 46; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      g.strokeStyle = `rgba(238,242,248,${0.1 + Math.random() * 0.24})`;
+      g.strokeStyle = `rgba(214,222,232,${0.04 + Math.random() * 0.1})`;
       g.lineWidth = 0.8 + Math.random();
       g.beginPath();
       g.moveTo(x, y);
@@ -136,16 +136,16 @@ function concreteTexture() {
     }
     // Slab joints: dark saw-cut + light arris highlight beside it.
     const joint = (x: number, y: number, w: number, h: number) => {
-      g.fillStyle = "rgba(38,50,70,0.85)";
+      g.fillStyle = "rgba(38,50,70,0.45)";
       g.fillRect(x, y, w, h);
       g.fillStyle = "rgba(226,234,244,0.5)";
       if (w > h) g.fillRect(x, y + h, w, 1.6);
       else g.fillRect(x + w, y, 1.6, h);
     };
-    joint(0, 0, 512, 4);
-    joint(0, 254, 512, 4);
-    joint(0, 0, 4, 512);
-    joint(254, 0, 4, 512);
+    // One saw-cut per tile edge only — joints are rare events in a
+    // poured apron, never a tile grid.
+    joint(0, 0, 512, 3);
+    joint(0, 0, 3, 512);
   });
 }
 
@@ -456,18 +456,21 @@ function plateGeometry(
 }
 
 /** Swept dorsal blade — extruded triangle prism, thick at the root. */
-function bladeGeometry(r: number, len: number) {
+function bladeGeometry(r: number, len: number, tall = 1) {
+  // Sculpted fin: curved leading edge sweeping back, thick root,
+  // rounded crest — a cast volume, never a flat cardboard triangle.
   const shape = new THREE.Shape();
-  shape.moveTo(-0.27 * len, 0);
-  shape.lineTo(0.23 * len, 0);
-  shape.lineTo(-0.01 * len, 0.4 * r);
-  shape.lineTo(-0.14 * len, 0.24 * r);
-  shape.closePath();
+  shape.moveTo(-0.3 * len, 0);
+  shape.quadraticCurveTo(-0.05 * len, 0.1 * r, 0.26 * len, 0.02 * r);
+  shape.quadraticCurveTo(0.1 * len, 0.3 * r * tall, -0.04 * len, 0.46 * r * tall);
+  shape.quadraticCurveTo(-0.16 * len, 0.3 * r * tall, -0.24 * len, 0.12 * r);
+  shape.quadraticCurveTo(-0.29 * len, 0.04 * r, -0.3 * len, 0);
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.17 * r, bevelEnabled: true,
-    bevelThickness: 0.03 * r, bevelSize: 0.03 * r, bevelSegments: 1,
+    depth: 0.3 * r, bevelEnabled: true,
+    bevelThickness: 0.09 * r, bevelSize: 0.08 * r, bevelSegments: 3,
+    curveSegments: 10,
   });
-  geo.translate(0, 0, -0.085 * r);
+  geo.translate(0, 0, -0.15 * r);
   // Shape XY (length, height) -> local (height X, length Y, thickness Z).
   geo.rotateZ(-Math.PI / 2);
   return geo;
@@ -526,16 +529,29 @@ function useTailGeometry() {
       const r = radiusAt(i);
       // Shells overlap the joints: no daylight between segments, ever.
       const len = (length / 9) * 1.04;
+      // Every module is authored differently: shingle lengths, deck and
+      // cheek proportions, fin height all vary by segment so the eye
+      // never reads nine copies of one part.
+      const v = [
+        { sh: [0.5, 0.4, 0.44], deck: 0.5, cheek: 0.46, fin: 0.8 },
+        { sh: [0.42, 0.52, 0.38], deck: 0.4, cheek: 0.38, fin: 1.05 },
+        { sh: [0.46, 0.42, 0.5], deck: 0.56, cheek: 0.5, fin: 0.9 },
+        { sh: [0.38, 0.48, 0.42], deck: 0.44, cheek: 0.34, fin: 1.18 },
+        { sh: [0.52, 0.4, 0.46], deck: 0.6, cheek: 0.54, fin: 0.95 },
+        { sh: [0.44, 0.5, 0.4], deck: 0.42, cheek: 0.4, fin: 1.1 },
+        { sh: [0.48, 0.38, 0.52], deck: 0.52, cheek: 0.44, fin: 0.85 },
+        { sh: [0.4, 0.46, 0.42], deck: 0.46, cheek: 0.36, fin: 1.22 },
+        { sh: [0.46, 0.44, 0.4], deck: 0.38, cheek: 0.42, fin: 1.0 },
+      ][i];
       return {
         pos, quat, normal: n, tangent, r, len,
         geo: armourGeometry(r, len),
         collarGeo: bandGeometry(r, len * 0.13, 1.045),
         seamGeo: bandGeometry(r, len * 0.022, 0.985),
-        shingleGeos: [-0.33, -0.03, 0.27].map(() =>
-          shingleGeometry(r, len * 0.44)),
-        deckGeo: plateGeometry(r * 0.72, len * 0.44, r * 0.14, 0.76),
-        bladeGeo: bladeGeometry(r, len),
-        cheekGeo: plateGeometry(r * 0.98, len * 0.42, r * 0.13, 0.78),
+        shingleGeos: v.sh.map((f) => shingleGeometry(r, len * f)),
+        deckGeo: plateGeometry(r * 0.66, len * v.deck, r * 0.2, 0.62),
+        bladeGeo: bladeGeometry(r, len, v.fin),
+        cheekGeo: plateGeometry(r * 0.68, len * v.cheek, r * 0.26, 0.48),
       };
     });
     // Bellows joints at every boundary — the gap-closers.
@@ -576,14 +592,19 @@ function useTierMaterials() {
         })),
       // T2 machined steel (default): dark gunmetal, real metalness,
       // brushed/cast skin, dawn environment doing the talking.
-      Array.from({ length: 9 }, (_, i) =>
-        new THREE.MeshPhysicalMaterial({
-          color: shade(i, "#4e637c", "#8299b1"),
-          map: steel, roughnessMap: steel, bumpMap: steel, bumpScale: 0.018,
-          roughness: 0.36, metalness: 0.8,
-          clearcoat: 0.35, clearcoatRoughness: 0.3,
-          envMapIntensity: 1.35,
-        })),
+      Array.from({ length: 9 }, (_, i) => {
+        // Powder-coat, not chrome: high roughness, low metalness, no
+        // clearcoat — highlight is a broad soft sheen, never a blown
+        // streak. Wear varies per segment so no two modules match.
+        const wear = [0, 0.1, -0.06, 0.16, 0.03, -0.1, 0.13, 0.05, -0.03][i];
+        return new THREE.MeshStandardMaterial({
+          color: shade(i, "#546a84", "#7d92ab").offsetHSL(0, 0, wear * 0.35),
+          map: steel, roughnessMap: steel, bumpMap: steel, bumpScale: 0.006,
+          roughness: 0.66 + wear,
+          metalness: 0.32,
+          envMapIntensity: 0.5,
+        });
+      }),
       // T3 frosted glass.
       Array.from({ length: 9 }, () =>
         new THREE.MeshPhysicalMaterial({
@@ -594,10 +615,10 @@ function useTierMaterials() {
         })),
       // T4 obsidian with blue seams (finale material).
       Array.from({ length: 9 }, () =>
-        new THREE.MeshPhysicalMaterial({
-          color: "#0d1626", map: steel,
-          roughness: 0.38, metalness: 0.72,
-          clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: 0.75,
+        new THREE.MeshStandardMaterial({
+          color: "#101b2c", map: steel,
+          roughness: 0.6, metalness: 0.34,
+          envMapIntensity: 0.4,
           emissive: "#0d2c63", emissiveIntensity: 0.3,
         })),
     ];
@@ -661,10 +682,10 @@ const SHADER_FRAG = /* glsl */ `
     float f2 = fract(vWorld.y * 6.3 + vWorld.x * 1.35 - uTime * 0.1);
     float d2 = min(f2, 1.0 - f2);
     float fine = (1.0 - smoothstep(0.0, 0.035, d2)) * 0.35;
-    vec3 base = vec3(0.07, 0.11, 0.19);
-    vec3 lamp = vec3(0.12, 0.42, 1.0);
-    vec3 col = base + lamp * (fresnel * 0.85 + line * 1.25 + fine)
-      + vec3(0.75, 0.87, 1.0) * line * 0.55;
+    vec3 base = vec3(0.13, 0.19, 0.29);
+    vec3 lamp = vec3(0.1, 0.3, 0.82);
+    vec3 col = base + lamp * (fresnel * 0.42 + line * 0.55 + fine * 0.6)
+      + vec3(0.6, 0.74, 0.95) * line * 0.16;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -738,41 +759,41 @@ function YardScene({
   const detailMats = useMemo(
     () => ({
       dark: new THREE.MeshStandardMaterial({
-        color: "#2c3e57", roughness: 0.42, metalness: 0.85,
+        color: "#31445e", roughness: 0.68, metalness: 0.35,
       }),
       bolt: new THREE.MeshStandardMaterial({
-        color: "#a9bccd", roughness: 0.3, metalness: 0.96,
+        color: "#7e90a8", roughness: 0.58, metalness: 0.5,
       }),
       vent: new THREE.MeshStandardMaterial({
-        color: "#0c131e", roughness: 0.62, metalness: 0.45,
+        color: "#101927", roughness: 0.8, metalness: 0.2,
       }),
       joint: new THREE.MeshStandardMaterial({
-        color: "#1e2c40", roughness: 0.52, metalness: 0.72,
+        color: "#24344a", roughness: 0.74, metalness: 0.3,
       }),
       jointRib: new THREE.MeshStandardMaterial({
-        color: "#42597a", roughness: 0.38, metalness: 0.88,
+        color: "#4a5f7c", roughness: 0.64, metalness: 0.4,
       }),
       core: new THREE.MeshStandardMaterial({
-        color: "#18263a", roughness: 0.54, metalness: 0.74,
+        color: "#1d2c42", roughness: 0.76, metalness: 0.3,
       }),
     }),
     [],
   );
 
-  const silhouette = useMemo(() => {
-    const tex = hangarTexture();
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({
-      map: tex, color: "#aebdd2", roughness: 0.82, metalness: 0.18,
-    });
-  }, []);
+  const silhouette = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#5d738f", roughness: 0.9, metalness: 0.08,
+      }),
+    [],
+  );
   const fenceTex = useMemo(() => fenceTexture(), []);
   const poolTex = useMemo(() => poolTexture(), []);
   const streakTex = useMemo(() => streakTexture(), []);
   const telsonGeo = useMemo(() => telsonGeometry(), []);
   const groundTex = useMemo(() => {
     const tex = concreteTexture();
-    tex.repeat.set(10, 10);
+    tex.repeat.set(4, 4);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }, []);
@@ -786,17 +807,24 @@ function YardScene({
    *  distance, height and obliquity so nine stops feel like nine places. */
   const keys = useMemo(() => {
     const hero = mobile
-      ? { pos: new THREE.Vector3(0.4, 4.6, 27.5), look: new THREE.Vector3(-0.2, 2.45, 0) }
+      ? { pos: new THREE.Vector3(0.2, 3.4, 26), look: new THREE.Vector3(-0.3, 1.0, 0) }
       : { pos: new THREE.Vector3(1.0, 3.45, 20.2), look: new THREE.Vector3(-0.85, 3.6, 0) };
-    const dist = [13.6, 12.6, 11.2, 10.8, 9.8, 10.0, 8.8, 9.4, 10.6];
+    const dist = [15.2, 13.8, 12.4, 11.8, 12.8, 11.2, 10.2, 10.6, 11.4];
     const yOff = [1.1, 0.3, 1.6, 0.7, 0.95, 1.8, 0.4, 1.3, 0.55];
     const lookOff = [0.4, 0.1, 0.45, 0.1, 0.05, -0.4, -0.1, 0.3, -0.35];
     const stations = segments.map((seg, i) => {
       if (mobile) {
         // Segment rides in the top half; the sheet owns the bottom.
         return {
-          pos: new THREE.Vector3(seg.pos.x * 0.62 + 0.7, seg.pos.y + 0.4, 11.6 + (8 - i) * 0.55),
-          look: new THREE.Vector3(seg.pos.x * 0.8, seg.pos.y - 2.05, 0),
+          pos: new THREE.Vector3(seg.pos.x * 0.62 + 0.7, seg.pos.y + 0.4, 13.1 + (8 - i) * 0.55),
+          look: new THREE.Vector3(seg.pos.x * 0.8, seg.pos.y - 3.0, 0),
+        };
+      }
+      if (i === 4) {
+        // Performance: focal segment whole in frame, rail clear right.
+        return {
+          pos: new THREE.Vector3(seg.pos.x + 1.3, seg.pos.y + 0.45, 12.9),
+          look: new THREE.Vector3(seg.pos.x - 2.0, seg.pos.y + 0.6, 0),
         };
       }
       if (i === 8) {
@@ -814,13 +842,13 @@ function YardScene({
           seg.pos.x + side * 1.15 + 0.9, seg.pos.y + yOff[i], dist[i],
         ),
         look: new THREE.Vector3(
-          seg.pos.x + side * 1.6, seg.pos.y + lookOff[i], 0,
+          seg.pos.x + side * 1.6, seg.pos.y + lookOff[i] + 0.55, 0,
         ),
       };
     });
     const finale = mobile
-      ? { pos: new THREE.Vector3(0.1, 2.5, 17.6), look: new THREE.Vector3(4.55, 1.45, 0) }
-      : { pos: new THREE.Vector3(1.7, 1.7, 11.6), look: new THREE.Vector3(5.15, 1.3, 0) };
+      ? { pos: new THREE.Vector3(1.4, 2.0, 14.5), look: new THREE.Vector3(4.9, 0.15, 0) }
+      : { pos: new THREE.Vector3(1.7, 1.7, 12.4), look: new THREE.Vector3(5.0, 1.25, 0) };
     return [hero, ...stations, finale];
   }, [segments, mobile]);
 
@@ -883,30 +911,33 @@ function YardScene({
     hemi.current.intensity = THREE.MathUtils.lerp(ground.hemi, 0.3, finale);
     sun.current.intensity = THREE.MathUtils.lerp(ground.sun, 0.6, finale);
     sun.current.color.copy(ground.sunColor).lerp(new THREE.Color("#bcd3ff"), finale);
-    rim.current.intensity = 1.15 + finale * 0.55;
-    stingLight.current.intensity = 0.7 + finale * 16;
+    rim.current.intensity = 0.65 + finale * 0.25;
+    stingLight.current.intensity = 0.7 + finale * 9;
     tipMat.current.emissiveIntensity =
       0.35 + finale * 3.1 + (frozen ? 0 : Math.sin(t * 1.6) * 0.12);
-    streakMat.current.opacity = 0.04 + finale * 0.66;
-    poolMat.current.opacity = 0.05 + finale * 0.85;
+    streakMat.current.opacity = 0.03 + finale * 0.42;
+    poolMat.current.opacity = 0.04 + finale * 0.58;
     for (const p of paintMats.current) {
-      if (p?.m) p.m.opacity = p.base * (1 - night * 0.62);
+      if (p?.m) p.m.opacity = p.base * (1 - night * 0.8);
     }
     groundMat.current.color
-      .set("#96a9bf")
+      .set("#97aac0")
       .lerp(new THREE.Color("#131e2f"), night);
-    groundMat.current.envMapIntensity = 0.55 * (1 - night * 0.88);
-    groundMat.current.roughness = 0.46 + night * 0.2;
-    silhouette.color.set("#aebdd2").lerp(new THREE.Color("#1a2639"), night);
-    sunSprite.current.opacity = (j.ground === 0 ? 0.95 : 0.3) * (1 - finale * 0.92);
+    groundMat.current.envMapIntensity = 0.85 * (1 - night * 0.9);
+    groundMat.current.roughness = 0.34 + night * 0.18;
+    silhouette.color.set("#5d738f").lerp(new THREE.Color("#1a2639"), night);
+    sunSprite.current.opacity = (j.ground === 0 ? 0.55 : 0.2) * (1 - finale);
     tail.current.position.y = -0.2 * finale + (frozen ? 0 : Math.sin(t * 0.5) * 0.02);
     tail.current.rotation.z = -0.026 * finale;
     // Mobile hero: yaw the arc so base, busur and sting share one
     // portrait frame; unwinds as scroll travels to station 01.
-    const heroYaw = mobile
-      ? (1 - THREE.MathUtils.smoothstep(p, 0.05, 0.95)) * -0.58
+    const heroAmt = mobile
+      ? 1 - THREE.MathUtils.smoothstep(p, 0.05, 0.95)
       : 0;
-    tail.current.rotation.y = heroYaw;
+    tail.current.rotation.y = heroAmt * -0.42;
+    // Whole curve in one portrait frame: base, arc and sting above the
+    // sheet; scale returns to 1 as the camera travels to station 01.
+    tail.current.scale.setScalar(1 - heroAmt * 0.3);
 
     // Segment split + active emphasis.
     explode.current = THREE.MathUtils.damp(explode.current, j.explodeTarget, 7, step);
@@ -948,7 +979,7 @@ function YardScene({
       const numeral = numeralMats.current[i];
       if (numeral) {
         numeral.color.set(on ? "#1e6bff" : "#eef3f9");
-        numeral.opacity = on ? 0.98 : 0.8;
+        numeral.opacity = on ? 0.95 : 0.62;
       }
     });
     // Bellows follow the midpoint of their two segments when split.
@@ -967,7 +998,7 @@ function YardScene({
 
   return (
     <>
-      <fog attach="fog" args={["#c8d4e4", 26, 58]} />
+      <fog attach="fog" args={["#a9bccd", 24, 58]} />
       {/* Dawn sky dome — horizon, warm azimuth glow, no flat wash. */}
       <mesh material={skyMat} renderOrder={-10}>
         <sphereGeometry args={[62, 32, 20]} />
@@ -977,7 +1008,7 @@ function YardScene({
       <directionalLight
         ref={sun}
         position={[-11, 5.2, 6.5]}
-        intensity={3.1}
+        intensity={2.35}
         color="#ffd9ae"
         castShadow
         shadow-mapSize={[qa ? 512 : mobile ? 1024 : 2048, qa ? 512 : mobile ? 1024 : 2048]}
@@ -993,7 +1024,7 @@ function YardScene({
       <directionalLight
         ref={rim}
         position={[10, 6, -7]}
-        intensity={1.15}
+        intensity={0.65}
         color="#7fb0ff"
       />
       <pointLight ref={stingLight} position={[6.55, 0.55, 0.9]} intensity={2.5} color="#1e6bff" distance={10} decay={2} />
@@ -1001,16 +1032,16 @@ function YardScene({
           one blue rim card. No HDR fetch. */}
       <Environment resolution={qa ? 64 : 256}>
         <group rotation={[-Math.PI / 3, 0, 0]}>
-          <Lightformer form="rect" intensity={3.4} position={[0, 6, -9]} scale={[13, 9, 1]} color="#eef3fa" />
-          <Lightformer form="rect" intensity={2.2} position={[-8, 0.6, -4]} scale={[9, 2.2, 1]} color="#ffc890" />
-          <Lightformer form="rect" intensity={1.0} position={[0, 2, 9]} scale={[13, 6, 1]} color="#c9d8ec" />
-          <Lightformer form="rect" intensity={1.5} position={[7, 1, -2]} scale={[1.1, 8, 1]} color="#2f7bff" />
-          <Lightformer form="rect" intensity={0.8} position={[0, -6, 0]} scale={[12, 12, 1]} color="#5d6f88" />
+          <Lightformer form="rect" intensity={1.5} position={[0, 6, -9]} scale={[13, 9, 1]} color="#eef3fa" />
+          <Lightformer form="rect" intensity={1.1} position={[-8, 0.6, -4]} scale={[9, 2.2, 1]} color="#ffc890" />
+          <Lightformer form="rect" intensity={0.45} position={[0, 2, 9]} scale={[13, 6, 1]} color="#c9d8ec" />
+          <Lightformer form="rect" intensity={0.65} position={[7, 1, -2]} scale={[1.1, 8, 1]} color="#2f7bff" />
+          <Lightformer form="rect" intensity={0.4} position={[0, -6, 0]} scale={[12, 12, 1]} color="#5d6f88" />
         </group>
       </Environment>
 
       {/* The sun itself, low over the hangars. */}
-      <sprite position={[-17.5, 3.1, -27]} scale={[15, 15, 1]}>
+      <sprite position={[-17.5, 3.1, -27]} scale={[11, 11, 1]}>
         <spriteMaterial
           ref={sunSprite}
           map={sunTex}
@@ -1028,44 +1059,81 @@ function YardScene({
       {/* Horizon: hangars with cladding, window strips, parapets and
           roof plant; lamps with bases and heads; chain-link fence. */}
       <group>
+        {/* ONE hero building, authored: hangar door with ribs and a
+            personnel door, window strip, parapet, roof plant, wall
+            lights. Everything behind it is fog silhouette only. */}
+        <group position={[-15, 0, -19]} rotation={[0, 0.16, 0]}>
+          <mesh position={[0, 2.6, 0]} material={silhouette} castShadow receiveShadow>
+            <boxGeometry args={[17, 5.2, 6]} />
+          </mesh>
+          <mesh position={[0, 5.34, 0]} material={detailMats.dark}>
+            <boxGeometry args={[17.5, 0.3, 6.5]} />
+          </mesh>
+          <mesh position={[-4.6, 5.85, -0.8]} material={detailMats.jointRib}>
+            <boxGeometry args={[2.6, 0.75, 1.8]} />
+          </mesh>
+          <mesh position={[3.4, 5.72, 0.6]} material={detailMats.dark}>
+            <boxGeometry args={[1.6, 0.5, 1.3]} />
+          </mesh>
+          {/* main hangar door, ribbed, slightly proud of the wall */}
+          <mesh position={[-2.2, 1.95, 3.06]} material={detailMats.core}>
+            <boxGeometry args={[8.6, 3.9, 0.14]} />
+          </mesh>
+          {Array.from({ length: 9 }, (_, k) => (
+            <mesh key={k} position={[-6.1 + k * 0.98, 1.95, 3.16]} material={detailMats.jointRib}>
+              <boxGeometry args={[0.1, 3.9, 0.07]} />
+            </mesh>
+          ))}
+          <mesh position={[-2.2, 3.98, 3.14]} material={detailMats.dark}>
+            <boxGeometry args={[8.9, 0.22, 0.16]} />
+          </mesh>
+          {/* personnel door + step + wall light */}
+          <mesh position={[4.4, 1.05, 3.07]} material={detailMats.dark}>
+            <boxGeometry args={[0.95, 2.1, 0.12]} />
+          </mesh>
+          <mesh position={[4.4, 0.09, 3.45]} receiveShadow>
+            <boxGeometry args={[1.5, 0.18, 0.8]} />
+            <meshStandardMaterial color="#7d90aa" roughness={0.9} />
+          </mesh>
+          <mesh position={[4.4, 2.42, 3.16]}>
+            <boxGeometry args={[0.34, 0.1, 0.12]} />
+            <meshStandardMaterial color="#3a475c" emissive="#ffd9ae" emissiveIntensity={1.8} />
+          </mesh>
+          {/* window strip right of the door, two lit warm */}
+          {[5.9, 7.1].map((x, k) => (
+            <mesh key={x} position={[x, 3.1, 3.05]}>
+              <boxGeometry args={[0.95, 1.15, 0.08]} />
+              <meshStandardMaterial
+                color={k === 0 ? "#ffcd96" : "#22334c"}
+                emissive={k === 0 ? "#ffb37c" : "#0b1220"}
+                emissiveIntensity={k === 0 ? 0.85 : 0}
+                roughness={0.35}
+              />
+            </mesh>
+          ))}
+          {/* painted yard sign on the wall */}
+          <mesh position={[6.5, 4.35, 3.06]}>
+            <boxGeometry args={[2.6, 0.62, 0.07]} />
+            <meshStandardMaterial color="#16233a" roughness={0.7} />
+          </mesh>
+          <mesh position={[6.5, 4.35, 3.11]}>
+            <boxGeometry args={[2.3, 0.13, 0.02]} />
+            <meshStandardMaterial color="#eef3f9" roughness={0.6} />
+          </mesh>
+        </group>
+        {/* distant silhouettes dissolving into fog — no windows, no detail */}
         {[
-          { x: -16.5, w: 12, h: 3.1, z: -27 },
-          { x: -4.5, w: 9, h: 2.4, z: -29 },
-          { x: 6.5, w: 11, h: 2.8, z: -28 },
-          { x: 17.5, w: 8, h: 2.1, z: -26 },
+          { x: 9, w: 15, h: 3.4, z: -38 },
+          { x: 24, w: 12, h: 2.6, z: -34 },
+          { x: -27, w: 13, h: 2.9, z: -36 },
         ].map((b, i) => (
-          <group key={i} position={[b.x, 0, b.z]}>
-            <mesh position={[0, b.h / 2, 0]} material={silhouette}>
-              <boxGeometry args={[b.w, b.h, 4.6]} />
-            </mesh>
-            {/* parapet cap with a real edge */}
-            <mesh position={[0, b.h + 0.12, 0]} material={detailMats.dark}>
-              <boxGeometry args={[b.w * 1.03, 0.24, 4.9]} />
-            </mesh>
-            {/* roof plant boxes */}
-            <mesh position={[-b.w * 0.28, b.h + 0.55, -0.6]} material={detailMats.jointRib}>
-              <boxGeometry args={[1.7, 0.65, 1.3]} />
-            </mesh>
-            <mesh position={[b.w * 0.24, b.h + 0.42, 0.4]} material={detailMats.dark}>
-              <boxGeometry args={[1.1, 0.4, 1.0]} />
-            </mesh>
-            {/* hangar door, ribbed */}
-            <mesh position={[b.w * 0.08, b.h * 0.34, 2.34]} material={detailMats.core}>
-              <boxGeometry args={[b.w * 0.44, b.h * 0.68, 0.08]} />
-            </mesh>
-            {[-0.16, -0.05, 0.06, 0.17].map((fx) => (
-              <mesh
-                key={fx}
-                position={[b.w * (0.08 + fx), b.h * 0.34, 2.4]}
-                material={detailMats.jointRib}
-              >
-                <boxGeometry args={[0.07, b.h * 0.68, 0.05]} />
-              </mesh>
-            ))}
-          </group>
+          <mesh key={i} position={[b.x, b.h / 2, b.z]}>
+            <boxGeometry args={[b.w, b.h, 5]} />
+            <meshStandardMaterial color="#687f9c" roughness={0.95} />
+          </mesh>
         ))}
         {/* antenna mast on the far hangar */}
-        <group position={[11.8, 0, -28]}>
+        <group position={[-6.2, 3.4, -20.5]}>
           <mesh position={[0, 4.6, 0]} material={detailMats.dark}>
             <cylinderGeometry args={[0.035, 0.06, 3.6, 8]} />
           </mesh>
@@ -1074,18 +1142,18 @@ function YardScene({
             <meshStandardMaterial color="#1e6bff" emissive="#1e6bff" emissiveIntensity={1.6} />
           </mesh>
         </group>
-        {[-13.8, 13.2].map((x, i) => (
-          <group key={`pole-${i}`} position={[x, 0, -13.5]}>
+        {[-15.5, 14.6].map((x, i) => (
+          <group key={`pole-${i}`} position={[x, 0, -14.5]}>
             <mesh position={[0, 0.3, 0]} castShadow material={detailMats.dark}>
               <cylinderGeometry args={[0.22, 0.3, 0.6, 10]} />
             </mesh>
             <mesh position={[0, 2.9, 0]} castShadow>
-              <cylinderGeometry args={[0.055, 0.095, 5.2, 10]} />
-              <meshStandardMaterial color="#46566e" roughness={0.45} metalness={0.8} />
+              <cylinderGeometry args={[0.085, 0.14, 5.2, 12]} />
+              <meshStandardMaterial color="#46566e" roughness={0.65} metalness={0.4} />
             </mesh>
             <mesh position={[i === 0 ? 0.62 : -0.62, 5.42, 0]} rotation={[0, 0, i === 0 ? -0.1 : 0.1]}>
               <boxGeometry args={[1.45, 0.09, 0.09]} />
-              <meshStandardMaterial color="#46566e" roughness={0.45} metalness={0.8} />
+              <meshStandardMaterial color="#46566e" roughness={0.65} metalness={0.4} />
             </mesh>
             <mesh position={[i === 0 ? 1.3 : -1.3, 5.32, 0]} material={detailMats.dark}>
               <boxGeometry args={[0.52, 0.13, 0.26]} />
@@ -1101,9 +1169,9 @@ function YardScene({
         ))}
         {/* chain-link fence: posts with caps, top rail, mesh skin */}
         {Array.from({ length: 15 }, (_, i) => (
-          <group key={`fence-${i}`} position={[-18.2 + i * 2.6, 0, -15.5]}>
+          <group key={`fence-${i}`} position={[-18.2 + i * 2.6, 0, -16.5]}>
             <mesh position={[0, 0.62, 0]} castShadow>
-              <cylinderGeometry args={[0.045, 0.045, 1.24, 8]} />
+              <cylinderGeometry args={[0.07, 0.07, 1.24, 10]} />
               <meshStandardMaterial color="#5d6f88" roughness={0.5} metalness={0.75} />
             </mesh>
             <mesh position={[0, 1.27, 0]} material={detailMats.jointRib}>
@@ -1111,20 +1179,17 @@ function YardScene({
             </mesh>
           </group>
         ))}
-        <mesh position={[0, 1.18, -15.5]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.03, 0.03, 37, 8]} />
+        <mesh position={[0, 1.18, -16.5]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.05, 0.05, 37, 10]} />
           <meshStandardMaterial color="#5d6f88" roughness={0.5} metalness={0.75} />
         </mesh>
-        <mesh position={[0, 0.6, -15.5]} rotation={[0, 0, Math.PI / 2]}>
-          <planeGeometry args={[1.14, 37]} />
-          <meshBasicMaterial
-            map={fenceTex} transparent opacity={0.72}
-            side={THREE.DoubleSide} depthWrite={false}
-          />
+        <mesh position={[0, 0.62, -16.5]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.04, 0.04, 37, 10]} />
+          <meshStandardMaterial color="#5d6f88" roughness={0.55} metalness={0.6} />
         </mesh>
         {/* yard props with material thickness: jersey barriers, crates,
             barrels, cones — the yard is a place, not a stage flat */}
-        {[[-12.6, 1.6, 0.22], [15.6, -2.6, -0.3], [16.2, -5.2, 0.9]].map(([x, z, ry], i) => (
+        {[[-12.6, -3.4, 0.22]].map(([x, z, ry], i) => (
           <group key={`barrier-${i}`} position={[x, 0, z]} rotation={[0, ry, 0]}>
             <mesh position={[0, 0.26, 0]} castShadow receiveShadow>
               <boxGeometry args={[2.3, 0.52, 0.58]} />
@@ -1137,36 +1202,6 @@ function YardScene({
             <mesh position={[0, 0.42, 0.3]}>
               <boxGeometry args={[2.32, 0.13, 0.02]} />
               <meshStandardMaterial color="#33507e" roughness={0.6} emissive="#1e6bff" emissiveIntensity={0.08} />
-            </mesh>
-          </group>
-        ))}
-        <group position={[11.6, 0, -5.4]}>
-          {[[0, 0], [0.72, 0.25], [0.3, -0.62]].map(([x, z], i) => (
-            <group key={i} position={[x, 0, z]}>
-              <mesh position={[0, 0.46, 0]} castShadow>
-                <cylinderGeometry args={[0.31, 0.31, 0.92, 18]} />
-                <meshStandardMaterial color={i === 1 ? "#33507e" : "#54677f"} roughness={0.5} metalness={0.6} />
-              </mesh>
-              {[0.24, 0.68].map((y) => (
-                <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={detailMats.jointRib}>
-                  <torusGeometry args={[0.315, 0.022, 8, 24]} />
-                </mesh>
-              ))}
-            </group>
-          ))}
-        </group>
-        {[[-6.4, 4.2], [9.8, 4.0]].map(([x, z], i) => (
-          <group key={`cone-${i}`} position={[x, 0, z]}>
-            <mesh position={[0, 0.03, 0]} castShadow material={detailMats.dark}>
-              <boxGeometry args={[0.42, 0.06, 0.42]} />
-            </mesh>
-            <mesh position={[0, 0.34, 0]} castShadow>
-              <coneGeometry args={[0.19, 0.62, 18]} />
-              <meshStandardMaterial color="#33507e" roughness={0.55} metalness={0.2} />
-            </mesh>
-            <mesh position={[0, 0.36, 0]}>
-              <cylinderGeometry args={[0.115, 0.145, 0.14, 18]} />
-              <meshStandardMaterial color="#eef3f9" roughness={0.5} />
             </mesh>
           </group>
         ))}
@@ -1207,7 +1242,7 @@ function YardScene({
               <mesh
                 key={`shingle-${k}`}
                 geometry={geo}
-                position={[0, seg.len * [-0.33, -0.03, 0.27][k], 0]}
+                position={[0, seg.len * ([-0.34, -0.05, 0.26].map((f, kk) => f + ((i * 7 + kk * 3) % 5 - 2) * 0.018))[k], 0]}
                 castShadow
                 receiveShadow
                 material={tierMats[2][i]}
@@ -1219,7 +1254,7 @@ function YardScene({
               <mesh
                 key={`deck-${k}`}
                 geometry={seg.deckGeo}
-                position={[seg.r * (0.86 - k * 0.035), seg.len * fy, 0]}
+                position={[seg.r * (0.8 - k * 0.03), seg.len * (fy + (i % 3 - 1) * 0.03), (k === 0 ? 1 : -1) * seg.r * 0.07 * (i % 2 ? 1 : -1)]}
                 rotation={[0, Math.PI / 2, 0]}
                 castShadow
                 receiveShadow
@@ -1243,17 +1278,17 @@ function YardScene({
                   key={`cheek-${side}-${k}`}
                   geometry={seg.cheekGeo}
                   position={[
-                    -seg.r * 0.02,
-                    seg.len * fy,
-                    side * seg.r * (0.9 - k * 0.03),
+                    -seg.r * 0.04,
+                    seg.len * (fy + ((i + k) % 3 - 1) * 0.035),
+                    side * seg.r * (0.78 - k * 0.025),
                   ]}
-                  rotation={side === 1 ? [0, 0, 0] : [Math.PI, 0, 0]}
+                  rotation={side === 1 ? [0.1, 0, 0] : [Math.PI - 0.1, 0, 0]}
                   castShadow
                   receiveShadow
-                  material={tierMats[2][i]}
-                  ref={(el) => {
+                  material={k === 0 ? detailMats.dark : tierMats[2][i]}
+                  ref={k === 1 ? (el) => {
                     tierMeshes.current[i][5 + (side === 1 ? 0 : 2) + k] = el;
-                  }}
+                  } : undefined}
                 />
               )),
             )}
@@ -1299,7 +1334,7 @@ function YardScene({
               )),
             )}
             {/* Vent slits recessed flush into the camera flank. */}
-            {[-0.24, -0.1, 0.04].map((fy) => (
+            {(i % 3 === 1 ? [-0.28, -0.12, 0.04, 0.2] : i % 3 === 2 ? [-0.16, 0.02] : [-0.24, -0.1, 0.04]).map((fy) => (
               <mesh
                 key={`vent-${fy}`}
                 position={[-seg.r * 0.38, seg.len * fy, seg.r * 0.9]}
@@ -1390,23 +1425,24 @@ function YardScene({
           </mesh>
         </group>
 
-        {/* Octagonal plinth planted in the concrete, bolted down. */}
+        {/* Concrete footing slab the tail is anchored to, bolted down. */}
         <group position={[-7.5, 0, 0]}>
-          <mesh position={[0, 0.16, 0]} castShadow receiveShadow material={detailMats.dark}>
-            <cylinderGeometry args={[1.45, 1.65, 0.32, 8]} />
+          <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+            <boxGeometry args={[3.6, 0.28, 3.2]} />
+            <meshStandardMaterial color="#7d90aa" roughness={0.88} metalness={0.02} />
           </mesh>
-          <mesh position={[0, 0.48, 0]} castShadow receiveShadow material={detailMats.jointRib}>
-            <cylinderGeometry args={[1.12, 1.3, 0.34, 8]} />
+          <mesh position={[0, 0.42, 0]} castShadow receiveShadow material={detailMats.dark}>
+            <cylinderGeometry args={[1.28, 1.45, 0.3, 8]} />
           </mesh>
           {Array.from({ length: 8 }, (_, k) => {
             const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
             return (
               <mesh
                 key={k}
-                position={[Math.cos(a) * 1.42, 0.36, Math.sin(a) * 1.42]}
+                position={[Math.cos(a) * 1.52, 0.32, Math.sin(a) * 1.36]}
                 material={detailMats.bolt}
               >
-                <cylinderGeometry args={[0.07, 0.07, 0.1, 6]} />
+                <cylinderGeometry args={[0.07, 0.07, 0.12, 6]} />
               </mesh>
             );
           })}
@@ -1421,10 +1457,10 @@ function YardScene({
           map={groundTex}
           bumpMap={groundTex}
           bumpScale={0.22}
-          color="#96a9bf"
-          roughness={0.46}
-          metalness={0.06}
-          envMapIntensity={0.55}
+          color="#97aac0"
+          roughness={0.34}
+          metalness={0.04}
+          envMapIntensity={0.85}
         />
       </mesh>
       {/* Painted yard ring, worn. */}
@@ -1491,9 +1527,9 @@ function YardScene({
         <group key={`paint-${i}`}>
           <mesh
             rotation={[-Math.PI / 2, 0, 0]}
-            position={[seg.pos.x, 0.017, 4.15]}
+            position={[seg.pos.x, 0.017, 4.7]}
           >
-            <planeGeometry args={[1.15, 1.15]} />
+            <planeGeometry args={[0.92, 0.92]} />
             <meshBasicMaterial
               ref={(el) => { numeralMats.current[i] = el; }}
               map={numeralTex[i]}
@@ -1520,7 +1556,7 @@ function YardScene({
           sting point + gradient streak dissolving toward camera.
           Alpha falls to zero on every edge — no decal rectangle. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[6.55, 0.024, 0.55]}>
-        <planeGeometry args={[5.6, 5.6]} />
+        <planeGeometry args={[7, 7]} />
         <meshBasicMaterial
           ref={poolMat}
           map={poolTex}

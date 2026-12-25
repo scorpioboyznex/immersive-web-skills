@@ -35,7 +35,7 @@ const STATIONS = [
   {
     group: "Build", name: "Performance",
     desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail; the frame rate is measured on your GPU, never printed from a report.",
-    spec: "Targets, measured on the live deploy: LCP < 2.0s · CLS < 0.05 · INP < 100ms",
+    spec: "Budget targets, not measured results: LCP < 2.0s · CLS < 0.05 · INP < 100ms",
   },
   {
     group: "Build", name: "Mobile 375",
@@ -588,7 +588,7 @@ export default function Page() {
       {STATIONS.map((s, i) => (
         <section
           key={s.name}
-          className={`station ${i % 2 === 0 ? "station--left" : "station--right"} station--v${i % 3}${i === 3 || i === 8 ? " station--dark" : ""}`}
+          className={`station ${i % 2 === 0 ? "station--left" : "station--right"} station--v${i % 3} station--s${i}${i === 3 || i === 8 ? " station--dark" : ""}`}
           aria-label={`Station ${i + 1}: ${s.name}`}
           ref={(el) => { sections.current[i + 1] = el; }}
         >

@@ -1,4 +1,4 @@
-# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 3, 25 Dec 2026)
+# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 4, 25 Dec 2026)
 
 ## Concept (one sentence, allowed to fail)
 A dawn test yard: a three-storey matte-steel scorpion tail arcs over wet
