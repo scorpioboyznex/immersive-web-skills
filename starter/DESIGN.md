@@ -1,100 +1,123 @@
-# DESIGN.md — immersive-web-skills starter / showcase
+# DESIGN.md — immersive-web-skills starter / showcase (rebuild 25 Dec 2026)
 
 ## Concept (one sentence, allowed to fail)
-A machinist's blueprint table at night: one machined sting — nine lathe-turned
-vertebrae with collar seams on a scorpion-tail arc, tapering exponentially to a
-flattened blade — stands on a thin plinth over a reflective ruled disc under a
-single cold blue lamp, and everything else on the page is ink, hairlines, and
-tabular numbers.
+A dawn test yard: a three-storey matte-steel scorpion tail arcs over wet
+concrete in blue-grey fog, and scrolling drives the camera along its nine
+segments — each one opening to run one skill — until the sting lights blue
+and plants the install command in the ground.
 
 Swap test: this sentence cannot describe a SaaS dashboard, a portfolio, or a
-crypto landing page without changing. Material = brushed dark steel + graph
-paper. Light = one blue source, rationed. Forbidden = pill buttons, glowing
-cards, gradient washes, emoji icons, a second accent colour.
+crypto landing page without changing. It only makes sense for Scorpio Boyz
+Nex (the tail), nine skills (nine segments), and the product promise (3D
+tested until it survives a phone = a test yard). Material = matte powder-coat
+steel + wet concrete. Light = foggy dawn + one blue source at the sting tip.
+Forbidden = black void, serif display, feature cards, pills, decorative
+particles, a box around the object, a floating command bar.
+
+References (clean-room, lessons only): premotio (text paints first, chapters
+with declared length, bright ground), Autopilot (one typeface, hierarchy by
+size), Loopsii (numbered chapters, bright confidence), Monet 100 (scroll =
+camera on a spline), Oryzo AI (one object, one continuous world, UI quiet),
+Igloo Inc (one material system, colour as event), Bruno Simon (a world you
+travel, not a hero you look at).
 
 ## The bold decision
-The product is the hero and it is *measured*, not decorated: a dimension line
-with ticks and a rotated label runs beside the sting on desktop, real readouts
-(tier, DPR cap, kill-switch state) print under the tier switcher like a
-technical drawing, and the 2D fallback is a fully dimensioned blueprint. A template would centre a
-glowing blob behind a headline; this page annotates its own scene and shows
-the gates that keep it alive on a phone. The headline is set in a light serif
-against mono data — no white-line/cyan-line split, ever.
+Cyberpunk in foggy daylight. The black void is deleted; the blue-glow
+identity survives as rare event-light in a bright world (≤10% of surface:
+sting tip, active segment seam, wet-ground streak, focus ring, copy
+confirmation), and darkness returns only as the finale payoff. The headline
+is small and sits on the ground; the tail is giant and cropped by the frame.
+There is no bench and no feature section: the nine skills exist only as
+stations on the body of the tail, run in place. Install is the climax, not a
+floating bar — yet reachable in five seconds from hero and header.
 
 Three things deliberately NOT done (that a template would do):
-1. No 3-column feature cards and no repeated station cards — the nine skills
-   share one bench: an editorial index beside a live demonstration panel.
-   Selecting a skill lights its segment collar on the sting and runs the
-   skill (swap test, shader, fps meter, 375px frame), never describes it twice.
-2. No pill CTA, no glow shadows — one sharp-cornered (2px) command bar, the
-   install command itself is the call to action.
-3. No decorative particles, floating shards, or marquee — the only motion is
-   the sting turning and answering the pointer; drag splits its nine segments
-   apart; it can be paused, and reduced-motion freezes it composed.
+1. No bench/index/demo panel, no 3-column cards — scroll travel is the only
+   navigation through the nine skills, with a numbered rail to jump.
+2. No floating command bar, no transparent header, no pill buttons — the
+   header is solid paper always; install lives in the hero flow and the
+   finale; one radius language (2px) everywhere.
+3. No serif display, no decorative mono — one grotesk (Archivo) for display
+   and text; IBM Plex Mono only for real data (install command, station
+   numbers, live FPS/DPR readout).
 
 ## Type
-- Display: **Fraunces** (variable, opsz) light, tight tracking, italic for the
-  one stressed word per headline. Self-hosted via `next/font/google` subset.
-- Text/UI: **Archivo** regular/medium — a grotesk that stays out of the way.
-- Data/labels/commands: **IBM Plex Mono**, tabular numbers, uppercase micro
-  labels at 11px with wide tracking (never an eyebrow slogan).
-- Scale ratio 1.333; hero clamp(3rem, 7.2vw, 6.5rem), leading 0.98.
+- One family: **Archivo** (variable, width axis) weight 400–600 for display
+  and text. Hierarchy from size and space, not font changes. Self-hosted via
+  `next/font/google` subset.
+- Data only: **IBM Plex Mono** — install command, station numbers, readouts.
+- Hero clamp(2.5rem, 5.2vw, 4.75rem) weight 500, tracking −0.02em, leading
+  1.02. Station name ~34px, station number 64px weight 600. Body 17px/1.6,
+  measure ≤58ch. Data labels 12px.
 
 ## Colour (5 core + 1 accent, glow rationed ≤10%)
-- `--ink`        #0A0E14  page ground (near-black blue, never flat: vignette + grain + graph rules)
-- `--paper`      #E8ECF2  primary text
-- `--steel`      #8B98AB  secondary text / dimension lines
-- `--rule`       #1E2836  hairlines
-- `--panel`      #0E141E  raised surface (command bar, table rows on hover)
-- `--lamp`       #2E7CF6  THE accent — one blue lamp. Used for: the 3D key
-  light, the blade tip, the selected segment's collar seam (and every seam at T4), focus rings, hover numerals, and the
-  copy-button confirmation. Nothing else glows.
+- `--fog`      #D9E1EC  dawn sky/fog, main ground
+- `--paper`    #EFF3F8  solid text surfaces, header, station panels
+- `--ink`      #0B1220  primary text, finale ground, primary buttons
+- `--steel`    #46566E  secondary text, ground lines, data labels
+- `--concrete` #93A3B8  wet ground, shadows, neutral material
+- `--lamp`     #1E6BFF  THE accent — sting tip, active seam, ground streak,
+  focus ring, copy confirmation. Never body text.
 
-Contrast: paper on ink ≈ 14:1, steel on ink ≈ 6.4:1, lamp on ink ≈ 4.6:1
-(large text / UI only, never body copy).
+Contrast: ink on paper/fog ≈ 13:1; steel on paper ≈ 6.9:1; paper on ink
+≈ 13:1. Finale inverts to ink ground with paper text; blue glow peaks there
+and still stays under the 10% ration for the whole page.
 
 ## Shape & material
-- One radius language: 2px sharp editorial corners everywhere. No pills.
-- Borders are 1px hairlines, never neon.
-- Real material: graph-paper rules (CSS gradients), film grain (inline SVG
-  turbulence), lathe-turned PBR vertebrae lit by in-scene environment strips,
-  over a reflective disc with ruled measurement rings — no external HDR fetch.
-  T4 molten is obsidian: near-black iridescent body, heat only in the collar
-  seams and blade, glow far under the 10% ration.
-- Whitespace is the premium material: sections breathe at 128px desktop /
-  72px mobile; the index rows are tall, not cramped.
+- One radius language: 2px sharp corners everywhere. No pills.
+- Borders are 1px hairlines in steel at low alpha, never neon.
+- Real material: matte powder-coat steel segments (high roughness, low
+  metalness, dorsal ridge fins, dark seams) over wet concrete with painted
+  yard lines and nine station markers; fog eats the horizon. No stars, no
+  particles, no chrome mirror.
+- Silhouette gate: the tail must read as a scorpion tail at 64px solid black
+  before any material is judged — giant cropped arc, exponential taper,
+  oversized telson blade pointing at the ground.
+- Tier materials apply to the whole tail: T0 blueprint wireframe on fog,
+  T1 flat matte, T2 powder-coat (default), T3 frosted glass, T4 obsidian
+  with blue seams (the finale material).
+
+## Structure (one fixed canvas, HTML text)
+Hero (100vh, tail cropped top-right, install in flow) → nine stations
+(~92vh each, camera travels the tail spline, solid paper panel alternating
+sides, rail 01–09 to jump; grouped Direct 01–03 / Build 04–06 / Prove
+07–09) → dark finale (sting plants, install large) → designed footer.
+Each station runs its skill in place: ground switch (01), segment split
+(02), real pause (03), shader on the active segment (04), tier switcher +
+live FPS/DPR (05), 375px frame over the scene (06), rubric bars (07),
+palette swatches + type specimen (08), ship checklist (09).
 
 ## Motion score
 | Moment | Motion | Duration / easing |
 |---|---|---|
-| Sting idle | slow turn, 0.12 rad/s, pointer parallax ±0.18 rad | continuous, lerped |
-| Hero copy in | rise 12px + fade, staggered 60ms | 700ms cubic-bezier(.22,1,.36,1) |
-| Index row hover | numeral turns lamp-blue only; selection ground never doubles | 160ms ease-out |
-| Tier switch | highlight flips instantly; material follows 60ms later (timeout, never rAF: a heavy frame must not starve the switch) | 0ms / 60ms |
-| Copy command | label swaps to "Copied" only after the clipboard accepts it, "Copy failed" otherwise | 200ms |
-| Pause / reduced-motion | sting freezes at a composed angle, copy static | immediate |
+| Scroll travel | camera glides the tail spline, damped; stop scrolling = scene stops | scroll-scrubbed, damp λ≈3.2 |
+| Hero copy in | rise 16px + fade, staggered | 700ms cubic-bezier(.22,1,.36,1) |
+| Segment split (drag / station 02) | segments separate along the spine, spring back | damp λ≈7 |
+| Active seam | lamp light moves to the station's segment | 240ms ease-out |
+| Finale | fog ground darkens to ink, sting tip lights, streak lengthens | scroll-scrubbed |
+| Pause / reduced-motion | idle and glide off; camera snaps to station, final values written | immediate |
+
 One gate for all of it: `motionAllowed({ reduced, paused, hidden, inView })`
-in `lib/motion.ts`. Pause button in the top bar; preference in localStorage.
-When motion is off, final values are written — nothing is left mid-animation.
+in `lib/motion.ts`. Pause button in the solid header; preference in
+localStorage. Drag is horizontal only (`touch-action: pan-y`); vertical
+scroll belongs to the browser.
 
 ## WebGL tiers & gates (the honest part)
-- `?gl=0` kill-switch → 2D blueprint fallback (SVG dimension drawing of the
-  same sting). `?gl=1` forces WebGL for QA/screenshots.
+- `?gl=0` kill-switch → designed 2D fallback: the same journey as a technical
+  silhouette drawing on fog, every panel and the install intact.
 - GPU gate: software renderers (SwiftShader, llvmpipe, Mesa offscreen) never
-  load the 3D chunk; they get the 2D drawing instead.
-- No WebGL at all → same 2D drawing, copy unchanged. The page never depends
-  on the canvas to make sense.
-- DPR capped at 1.75; frameloop stops when the hero is off-screen or the tab
-  is hidden; the three.js chunk is dynamically imported, never in first paint.
-- Mobile 375px is composed, not stacked: sting moves above the headline, the
-  command wraps to two readable lines, the index becomes a 3×3 selector above
-  the demo panel, touch targets ≥44px, the header gains a blurred ink
-  material once content scrolls under it, and the command bar steps
-  aside while scrolling down, returning on scroll up and at the end.
+  load the three.js chunk. `?gl=1` forces WebGL for QA/screenshots.
+- DPR capped 1.75 desktop / 1.5 mobile; no bloom/AO/DOF; one shadow light;
+  canvas sleeps when the tab is hidden; three.js dynamically imported after
+  first paint — headline and silhouette poster are the LCP, never the canvas.
+- Mobile 375px is composed, not stacked: camera reframes portrait, text on a
+  solid paper sheet at the bottom, one action per screen, targets ≥44px,
+  rail in the thumb zone, install in hero + header + finale. No floating bar.
 
 ## Content honesty
-Every number on the page is real and checkable: 9 skills (the index below),
-tiers 0–4, the 375px gate, the ≥7.2 audit gate with no axis under 6.8.
-No testimonials, no star counts, no invented metrics. Licence note is exact:
-this starter is MIT; GSAP (used by skill 03) is under GreenSock's Standard
-License, not MIT — the page says so.
+Every number on the page is real and checkable: 9 skills, tiers 0–4, the
+375px gate, DPR caps, the ≥7.2 audit gate with no axis under 6.8 (a gate,
+not a claimed score — the builder never scores their own work). Live FPS/DPR
+readout is measured, not printed. No testimonials, no invented metrics.
+Licence note is exact: this starter is MIT; GSAP (used by skill 03) is under
+GreenSock's Standard License, not MIT — the page says so.

@@ -2,7 +2,9 @@
 
 > Nine lean agent skills that teach any AI to art-direct, build, and audit an
 > immersive 3D website that survives a phone. This starter is the living proof:
-> Next.js + React Three Fiber with tiered WebGL gates.
+> a dawn test yard where scrolling drives the camera along a nine-segment
+> matte-steel scorpion tail, one station per skill, in Next.js + React Three
+> Fiber with tiered WebGL gates.
 
 ## The nine skills
 01 art-direction — concept before code, one bold decision
@@ -16,8 +18,8 @@
 09 ship-vercel — deploy, audit the live render, fix, redeploy
 
 ## Install
-npx skills add scorpioboyznex/immersive-web-skills --skill immersive-web -a claude-code -a codex -a cursor -y
+npx skills add scorpioboyznex/immersive-web-skills
 
 ## Starter
 cd starter && npm install && npm run dev
-Append ?gl=0 to force the 2D blueprint fallback; ?gl=1 forces WebGL for QA.
+Append ?gl=0 to force the 2D silhouette fallback; ?gl=1 forces WebGL for QA.

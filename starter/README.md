@@ -4,8 +4,14 @@ The showcase site for [immersive-web-skills](../README.md), built with the
 skills it ships. If the page looks like a template, the repo has failed its
 own audit — that is the point of keeping the proof in the same repo.
 
-![Desktop 1440](docs/desktop-1440.png)
-![Mobile 375](docs/mobile-375.png)
+Concept: a dawn test yard. A three-storey matte-steel scorpion tail arcs
+over wet concrete in blue-grey fog, and scrolling drives the camera along
+its nine segments — each one a station that runs one skill — until the
+sting lights blue and plants the install command in the ground. Full art
+direction in [`DESIGN.md`](DESIGN.md).
+
+![Desktop 1440](docs/desktop-1440-hero.png)
+![Mobile 375](docs/mobile-375-hero.png)
 
 ## Run it
 
@@ -21,23 +27,27 @@ npm run screenshot # real-render proof shots into docs/ (needs the server runnin
 - **Art direction before code** — [`DESIGN.md`](DESIGN.md) holds the
   one-sentence concept, the bold decision, type/colour/motion systems.
   Read it before touching a component.
-- **Tiered WebGL** (`lib/motion.ts`, `components/HeroStage.tsx`) —
-  `?gl=0` kill-switch, `?gl=1` QA force, software-renderer GPU gate,
-  2D blueprint fallback that still reads as design.
+- **One fixed canvas, scroll travel** (`components/Yard.tsx`,
+  `lib/journey.ts`) — the camera rides a spline along the object; HTML
+  panels carry the text; stopping scroll stops the scene.
+- **Tiered WebGL** (`lib/motion.ts`) — `?gl=0` kill-switch, `?gl=1` QA
+  force, software-renderer GPU gate, and a designed 2D silhouette fallback
+  (`components/Fallback2D.tsx`) that is also the LCP poster.
 - **One motion gate** — `motionAllowed({ reduced, paused, hidden, inView })`
-  drives the R3F frameloop; pause button persists in localStorage;
-  reduced-motion gets a composed still frame, never a blank canvas.
+  drives idle/glide/shader; pause persists in localStorage; reduced-motion
+  snaps to stations with final values written.
+- **Stations that run the skill** — ground switch, segment split, real
+  pause, shader skin, tier switcher with measured FPS/DPR, a true 375px
+  frame, rubric bars, live design tokens, ship checklist.
 - **No external HDR** — the PBR environment is built from drei
   `Lightformer`s in-scene, so first paint never waits on a CDN.
-- **Editorial index, not feature cards** — hairline rows, tabular numbers,
-  one blue accent rationed to ≤10% of the surface, sharp 2px corners.
-- **375px composed, not stacked** — on a phone the 3D object leads,
-  then the argument; the index reflows to number/name/description.
+- **375px composed, not stacked** — portrait camera reframe, solid paper
+  sheet, rail in the thumb zone, targets ≥44px, DPR cap 1.5.
 
 ## Stack
 
 Next.js (App Router) · React · three.js · React Three Fiber · drei ·
-Fraunces + Archivo + IBM Plex Mono (self-hosted via `next/font`).
+Archivo + IBM Plex Mono (self-hosted via `next/font`).
 
 Licences: this starter is MIT. three.js, R3F and drei are MIT.
 GSAP — referenced by skill 03, not used in this starter — is under

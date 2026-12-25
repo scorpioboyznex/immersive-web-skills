@@ -1,103 +1,98 @@
+"use client";
+
 /**
- * The 2D blueprint: what ?gl=0, software renderers, and no-WebGL devices
- * get. Same class as the sculpture, drawn: nine lathe-profile vertebrae
- * (the exact profile points the 3D lathe uses) along the tail arc,
- * collar seam on each swell, centreline, dimension lines with ticks,
- * stem, plinth, ruled disc. Not an egg oval (AUDIT2).
+ * The designed 2D state (?gl=0, software GPU, no WebGL) and the hero
+ * poster that paints before the three.js chunk arrives: the same tail as a
+ * technical silhouette drawing on dawn fog. Nine segments, dorsal ridge
+ * fins, oversized telson blade, yard line and station markers. If this
+ * silhouette does not read at 64px, the 3D one would not either.
  */
-const ARC: [number, number][] = [
-  [392, 420], [402, 330], [380, 238], [322, 158], [238, 104],
-  [146, 96], [76, 132], [42, 196],
-];
-const PROFILE: [number, number][] = [
-  [0.3, -0.52], [0.78, -0.46], [0.97, -0.3], [1, -0.05],
-  [0.95, 0.2], [0.78, 0.4], [0.45, 0.5], [0.12, 0.54],
-];
 
-function arcPoints(): [number, number][] {
-  const pts: [number, number][] = [];
-  for (let i = 0; i <= 180; i++) {
-    const t = (i / 180) * (ARC.length - 1);
-    const a = ARC[Math.floor(t)];
-    const b = ARC[Math.min(ARC.length - 1, Math.floor(t) + 1)];
-    const f = t - Math.floor(t);
-    const g = f * f * (3 - 2 * f);
-    pts.push([a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g]);
-  }
-  return pts;
-}
+// Segment centres along the tail arc, viewBox 800×520, ground at y=468.
+const SEGMENTS = [
+  { x: 92, y: 398, rx: 52, ry: 74, rot: -14 },
+  { x: 128, y: 288, rx: 46, ry: 68, rot: -24 },
+  { x: 196, y: 196, rx: 40, ry: 62, rot: -38 },
+  { x: 292, y: 132, rx: 35, ry: 57, rot: -54 },
+  { x: 404, y: 102, rx: 30, ry: 52, rot: -72 },
+  { x: 516, y: 108, rx: 26, ry: 48, rot: -92 },
+  { x: 612, y: 148, rx: 22, ry: 44, rot: -112 },
+  { x: 680, y: 218, rx: 19, ry: 40, rot: -130 },
+  { x: 720, y: 302, rx: 16, ry: 36, rot: -148 },
+] as const;
 
-function segments() {
-  const pts = arcPoints();
-  return Array.from({ length: 9 }, (_, i) => {
-    const idx = Math.round(((i + 0.5) / 9) * 180);
-    const c = pts[idx];
-    const n = pts[Math.min(180, idx + 6)];
-    const ang = Math.atan2(n[1] - c[1], n[0] - c[0]);
-    const ux = Math.cos(ang), uy = Math.sin(ang);
-    const vx = -uy, vy = ux;
-    const r = 34 * Math.pow(0.42, i / 8) + 3;
-    const len = 62 * Math.pow(0.9, i / 8);
-    const pt = (rf: number, hf: number, side: number): [number, number] => [
-      c[0] + ux * hf * len + vx * rf * r * side,
-      c[1] + uy * hf * len + vy * rf * r * side,
-    ];
-    const all = [
-      ...PROFILE.map(([rf, hf]) => pt(rf, hf, 1)),
-      ...[...PROFILE].reverse().map(([rf, hf]) => pt(rf, hf, -1)),
-    ];
-    const path = all.map(([x, y], j) => `${j === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ") + " Z";
-    const [x1, y1] = pt(0.99, -0.3, 1);
-    const [x2, y2] = pt(0.99, -0.3, -1);
-    return { path, collar: [x1, y1, x2, y2] as const, cx: c[0], cy: c[1] };
-  });
-}
-
-export default function Fallback2D({ reason }: { reason: string }) {
-  const centre = arcPoints()
-    .map(([x, y], j) => `${j === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
-    .join(" ");
+export default function Fallback2D({
+  active = -1,
+  poster = false,
+}: {
+  active?: number;
+  poster?: boolean;
+}) {
   return (
     <svg
       className="fallback-svg"
-      viewBox="0 0 520 540"
-      role="img"
-      aria-label={`Blueprint drawing of the nine-segment sting. 3D is off: ${reason}.`}
+      viewBox="0 0 800 520"
+      role={poster ? undefined : "img"}
+      aria-label={
+        poster
+          ? undefined
+          : "Technical drawing of the nine-segment steel tail over the test yard"
+      }
+      aria-hidden={poster || undefined}
     >
-      <line x1="260" y1="16" x2="260" y2="512" className="fb-hair" />
-      <line x1="16" y1="260" x2="504" y2="260" className="fb-hair" />
-      <ellipse cx="392" cy="486" rx="118" ry="20" className="fb-dim fb-dim--faint" />
-      <ellipse cx="392" cy="486" rx="76" ry="12" className="fb-dim fb-dim--faint" />
-      <path d={centre} className="fb-centre" />
-      {segments().map((s, i) => (
-        <g key={i}>
-          <path d={s.path} className={i === 8 ? "fb-seg fb-seg--lamp" : "fb-seg"} />
-          <line x1={s.collar[0]} y1={s.collar[1]} x2={s.collar[2]} y2={s.collar[3]}
-            className={i === 0 ? "fb-collar fb-collar--lamp" : "fb-collar"} />
-          <circle cx={s.cx} cy={s.cy} r="1.8" className="fb-dot" />
+      {/* horizon + yard markings */}
+      <line x1="0" y1="468" x2="800" y2="468" className="fb-ground" />
+      <line x1="40" y1="492" x2="760" y2="492" className="fb-yardline" />
+      {SEGMENTS.map((s, i) => (
+        <g key={`mark-${i}`}>
+          <circle
+            cx={s.x}
+            cy={492}
+            r={i === active ? 6 : 4}
+            className={i === active ? "fb-marker fb-marker--on" : "fb-marker"}
+          />
+          <text x={s.x} y={514} textAnchor="middle" className="fb-num">
+            {String(i + 1).padStart(2, "0")}
+          </text>
         </g>
       ))}
-      <polygon points="52,182 6,246 44,208" className="fb-seg fb-seg--lamp" />
-      <polygon points="378,442 406,442 418,478 366,478" className="fb-seg" />
-      <ellipse cx="392" cy="482" rx="64" ry="11" className="fb-seg" />
-      <ellipse cx="392" cy="480" rx="44" ry="7" className="fb-collar fb-collar--lamp" fill="none" />
-      <g className="fb-dim">
-        <line x1="42" y1="452" x2="42" y2="514" className="fb-dim--faint" />
-        <line x1="440" y1="452" x2="440" y2="514" className="fb-dim--faint" />
-        <line x1="42" y1="508" x2="440" y2="508" />
-        <line x1="42" y1="500" x2="42" y2="516" />
-        <line x1="440" y1="500" x2="440" y2="516" />
+
+      {/* spine centreline */}
+      <path
+        d="M92 470 C80 360 120 240 220 168 C330 92 500 78 596 140 C676 192 724 290 736 392"
+        className="fb-spine"
+      />
+
+      {/* segments with dorsal ridge fins */}
+      {SEGMENTS.map((s, i) => (
+        <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}>
+          <polygon
+            points={`0 ${-s.ry * 0.55} ${s.rx * 1.55} ${-s.ry * 0.1} ${s.rx * 0.4} ${s.ry * 0.42}`}
+            className={i === active ? "fb-fin fb-fin--on" : "fb-fin"}
+          />
+          <ellipse
+            rx={s.rx}
+            ry={s.ry}
+            className={i === active ? "fb-seg fb-seg--on" : "fb-seg"}
+          />
+          <line
+            x1={-s.rx * 0.92}
+            y1={s.ry * 0.52}
+            x2={s.rx * 0.92}
+            y2={s.ry * 0.52}
+            className={i === active ? "fb-seam fb-seam--on" : "fb-seam"}
+          />
+        </g>
+      ))}
+
+      {/* telson: bulb + oversized blade pointing at the ground */}
+      <g transform="translate(734 352) rotate(-14)">
+        <ellipse rx="24" ry="34" className="fb-seg" />
+        <polygon points="-13 18 13 18 0 104" className="fb-blade" />
+        <circle cx="0" cy="104" r="5" className="fb-tip" />
       </g>
-      <g className="fb-dim">
-        <line x1="392" y1="420" x2="466" y2="394" />
-        <circle cx="392" cy="420" r="2.4" className="fb-dot" />
-      </g>
-      <text x="470" y="390" className="fb-text">r</text>
-      <text x="241" y="500" textAnchor="middle" className="fb-text">
-        nine segments, fig. 01 in 2D
-      </text>
-      <text x="28" y="42" className="fb-text">3D off, drawing shown</text>
-      <text x="28" y="64" className="fb-text fb-text--faint">collar seam per segment, blade at tip</text>
+      {/* base planted in the concrete */}
+      <polygon points="48 468 140 468 118 408 72 408" className="fb-base" />
     </svg>
   );
 }

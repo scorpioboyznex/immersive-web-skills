@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
-import { Archivo, Fraunces, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/motion-context";
 import "./globals.css";
 
-// next/font self-hosts and subsets these at build time — no runtime
-// request to Google, no layout shift.
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-display",
-  display: "swap",
-});
-
+// One grotesk for display and text (Archivo variable, width axis for the
+// footer wordmark); mono only for real data. next/font self-hosts and
+// subsets at build time — no runtime request to Google, no layout shift.
 const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-text",
+  axes: ["wdth"],
+  variable: "--font-grotesk",
   display: "swap",
 });
 
@@ -30,7 +23,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "immersive-web-skills: 3D websites that survive a phone",
   description:
-    "Nine lean skills that teach any AI to art-direct, build, and audit an immersive 3D website: R3F scenes with GPU gates, a 375px mobile standard, and a real-render taste audit. This page is the living proof.",
+    "Nine lean skills that teach any AI to art-direct, build, and audit an immersive 3D website: R3F scenes with GPU gates, a 375px mobile standard, and a real-render taste audit. Scroll the tail — this page is the living proof.",
   openGraph: {
     title: "immersive-web-skills",
     description:
@@ -54,10 +47,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${fraunces.variable} ${archivo.variable} ${plexMono.variable}`}
-    >
+    <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
       <body>
         <script
           type="application/ld+json"

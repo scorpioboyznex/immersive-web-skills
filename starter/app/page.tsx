@@ -1,48 +1,119 @@
 "use client";
 import dynamic from "next/dynamic";
-import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { newDragState, type Tier } from "@/components/Arena";
-import Demo from "@/components/Demos";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Fallback2D from "@/components/Fallback2D";
 import { useMotionPrefs } from "@/components/motion-context";
+import { newJourney, type Tier } from "@/lib/journey";
 import { detectGl } from "@/lib/motion";
 
-const Arena = dynamic(() => import("@/components/Arena"), { ssr: false });
+const Yard = dynamic(() => import("@/components/Yard"), { ssr: false });
 
-const SKILLS = [
-  { name: "Art direction", desc: "Kill the template before code. One sentence that fails the swap test, three live references, one bold decision written down.", spec: "Swap test, then DESIGN.md" },
-  { name: "3D scene", desc: "React Three Fiber with a GPU gate, a kill-switch, and instancing. The scene earns its pixels or it does not ship.", spec: "DPR capped at 1.75, ?gl=0 always works" },
-  { name: "Motion", desc: "GSAP choreography where scroll is the story. One gate for every moving thing, and a pause button that means it.", spec: "Reduced motion writes final values" },
-  { name: "Shaders", desc: "Custom light for when materials run out of vocabulary. OGL, small uniforms, no decorative noise fields.", spec: "One authored moment, not effects" },
-  { name: "Performance", desc: "Budgets that survive a mid-range phone, not a keynote. Measured on the render, not the bundle report.", spec: "LCP under 2.0s, CLS under 0.05" },
-  { name: "Mobile 375", desc: "Composed for the thumb at 375px, never shrunk from desktop. The phone layout is designed, not stacked.", spec: "Touch targets at least 44px" },
-  { name: "Taste audit", desc: "Real screenshots, second eyes, a hard gate. The builder never scores their own work.", spec: "Gate 7.2, no axis under 6.8" },
-  { name: "DESIGN.md", desc: "Type, colour, material, and motion written before components. The contract every later decision answers to.", spec: "Five colours, one accent, one radius" },
-  { name: "Ship", desc: "Deploy, review the live render, fix, redeploy. Only then is it final. A build log is not proof.", spec: "Desktop and 375px, every deploy" },
+const CMD = "npx skills add scorpioboyznex/immersive-web-skills";
+const REPO = "https://github.com/scorpioboyznex/immersive-web-skills";
+
+const STATIONS = [
+  {
+    group: "Direct", name: "Art direction",
+    desc: "Kill the template before code. One sentence that fails the swap test, three live references, one bold decision written down. This yard is the decision: cyberpunk in foggy daylight, not another black void.",
+    spec: "Try it: relight the yard. The choice locks.",
+  },
+  {
+    group: "Direct", name: "3D scene",
+    desc: "React Three Fiber with a GPU gate, a kill-switch, and one canvas for the whole page. The scene earns its pixels or it does not ship — drag the tail apart, or split it here.",
+    spec: "9 segments · 1 canvas · DPR capped 1.75 / 1.5",
+  },
+  {
+    group: "Direct", name: "Motion",
+    desc: "Scroll is the story and one gate runs every moving thing. Pause here and the yard obeys everywhere — idle, glide, shader. Reduced-motion writes final values, never half-animations.",
+    spec: "motionAllowed({ reduced, paused, hidden })",
+  },
+  {
+    group: "Build", name: "Shaders",
+    desc: "Custom light for when materials run out of vocabulary. One authored moment, small uniforms, no decorative noise fields. This one draws the contour lines the audit measures.",
+    spec: "Fresnel + contour bands, one uniform clock",
+  },
+  {
+    group: "Build", name: "Performance",
+    desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail and watch the measured frame rate — not a bundle report.",
+    spec: "LCP under 2.0s · CLS under 0.05 · INP under 100ms",
+  },
+  {
+    group: "Build", name: "Mobile 375",
+    desc: "Composed for the thumb at 375px, never shrunk from desktop. Drop the phone frame over this scene: on a real phone the camera reframes portrait and the panel becomes a solid sheet.",
+    spec: "Touch targets at least 44px · DPR cap 1.5",
+  },
+  {
+    group: "Prove", name: "Taste audit",
+    desc: "Real screenshots at 1440 and 375, second eyes, a hard gate. The builder never scores their own work — these are the weights and the gate, not a claimed score.",
+    spec: "Gate 7.2 weighted · no axis under 6.8",
+  },
+  {
+    group: "Prove", name: "DESIGN.md",
+    desc: "Type, colour, material, and motion written before components. The contract every later decision answers to — these are this page's actual tokens.",
+    spec: "Five colours, one accent, one radius",
+  },
+  {
+    group: "Prove", name: "Ship",
+    desc: "Deploy, review the live render, fix, redeploy. Only then is it final. A build log is not proof, and neither is a screenshot of localhost.",
+    spec: "Desktop and 375px, every deploy",
+  },
 ] as const;
 
 const TIERS: { label: string; name: string }[] = [
-  { label: "T0", name: "wireframe" },
+  { label: "T0", name: "blueprint" },
   { label: "T1", name: "flat" },
-  { label: "T2", name: "chrome" },
-  { label: "T3", name: "glass" },
-  { label: "T4", name: "molten" },
+  { label: "T2", name: "powder-coat" },
+  { label: "T3", name: "frosted" },
+  { label: "T4", name: "obsidian" },
 ];
+
+const GROUNDS = ["Dawn fog", "Paper", "Night ink"] as const;
+
+function InstallCommand({ large = false }: { large?: boolean }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <div className={large ? "install install--large" : "install"}>
+      <code>
+        <span>npx skills add </span>
+        <span>scorpioboyznex/immersive-web-skills</span>
+      </code>
+      <button
+        type="button"
+        aria-live="polite"
+        onClick={async () => {
+          // "Copied" only after the clipboard actually accepted it.
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+            await navigator.clipboard.writeText(CMD);
+            setState("copied");
+          } catch {
+            setState("failed");
+          }
+          window.setTimeout(() => setState("idle"), 2400);
+        }}
+      >
+        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}
+      </button>
+    </div>
+  );
+}
 
 export default function Page() {
   const [active, setActive] = useState(0);
-  /* AUDIT1 CRITICAL: highlight lagged the material by one click because the
-     heavy material commit blocked the paint of the selected state. The UI
-     tier now flips instantly; the render tier follows two frames later. */
   const [tierUi, setTierUi] = useState<Tier>(2);
   const [tierRender, setTierRender] = useState<Tier>(2);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  const [scrolled, setScrolled] = useState(false);
-  const [barHidden, setBarHidden] = useState(false);
+  const [ground, setGround] = useState<0 | 1 | 2>(0);
+  const [split, setSplit] = useState(false);
+  const [shader, setShader] = useState(false);
+  const [frame375, setFrame375] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
-  const drag = useRef(newDragState());
-  const grab = useRef<{ x: number; t: number; samples: { x: number; t: number }[] } | null>(null);
+  const [yardReady, setYardReady] = useState(false);
+  const [readout, setReadout] = useState({ fps: 0, dpr: 1 });
+  const [shipDone, setShipDone] = useState<boolean[]>([true, false, false, false]);
+
+  const journey = useRef(newJourney());
+  const sections = useRef<(HTMLElement | null)[]>([]);
+  const grab = useRef<{ x: number } | null>(null);
   const { paused, togglePaused, reduced } = useMotionPrefs();
   const frozen = paused || reduced;
 
@@ -50,95 +121,399 @@ export default function Page() {
     setGl(detectGl(window.location.search).mode === "webgl");
   }, []);
 
-  /* Header gets a material once content scrolls under it (AUDIT2: the
-     transparent fixed header collided with bench text). The install bar
-     steps aside while scrolling down so it never eats the bench, and
-     returns on scroll up, at the top, and at the page end. */
+  /* Scroll travel: progress 0 hero · 1–9 stations · 10 finale, from real
+     section offsets. The scene damps the camera; stopping scroll stops it. */
   useEffect(() => {
-    let lastY = window.scrollY;
     const onScroll = () => {
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setScrolled(y > 24);
-      if (y < 80 || y > max - 120) setBarHidden(false);
-      else if (y > lastY + 6) setBarHidden(true);
-      else if (y < lastY - 6) setBarHidden(false);
-      lastY = y;
+      // Keyframes sit at section centres: hero top = 0, station centred = n.
+      const centres = sections.current.map(
+        (el) => (el?.offsetTop ?? 0) + (el?.offsetHeight ?? 0) / 2,
+      );
+      const y = window.scrollY + window.innerHeight / 2;
+      let progress = 10;
+      if (y <= centres[0]) progress = 0;
+      else
+        for (let i = 0; i < centres.length - 1; i++) {
+          if (y < centres[i + 1]) {
+            const span = Math.max(1, centres[i + 1] - centres[i]);
+            progress = i + Math.min(1, Math.max(0, (y - centres[i]) / span));
+            break;
+          }
+        }
+      journey.current.progress = progress;
+      const station = progress > 9.4 ? 8 : Math.min(8, Math.max(0, Math.round(progress) - 1));
+      journey.current.active = station;
+      setActive((prev) => (prev === station ? prev : station));
+      journey.current.invalidate?.();
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
+  /* Tier highlight flips instantly; the material follows 60ms later so a
+     heavy frame can never make the label lie (audit lesson, kept). */
   useEffect(() => {
     if (tierUi === tierRender) return;
-    // Timeout, not double-rAF: a heavy frame (software renderer, glass)
-    // can starve rAF for seconds and the material never followed the
-    // label (AUDIT2: T0 read wireframe, rendered chrome). 60ms still
-    // lets the highlight paint first.
     const id = window.setTimeout(() => setTierRender(tierUi), 60);
     return () => window.clearTimeout(id);
   }, [tierUi, tierRender]);
 
-  const cmd = "npx skills add scorpioboyznex/immersive-web-skills";
-  const skill = SKILLS[active];
+  useEffect(() => {
+    journey.current.ground = ground;
+    journey.current.shader = shader;
+    journey.current.explodeTarget = split ? 1 : 0;
+    journey.current.invalidate?.();
+  }, [ground, shader, split]);
 
+  /* Live FPS/DPR readout for station 05, sampled from the scene. */
+  useEffect(() => {
+    if (!gl) return;
+    const id = window.setInterval(() => {
+      setReadout({ fps: journey.current.fps, dpr: journey.current.dpr });
+    }, 600);
+    return () => window.clearInterval(id);
+  }, [gl]);
+
+  const goTo = useCallback(
+    (index: number) => {
+      sections.current[index]?.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    [reduced],
+  );
+
+  useEffect(() => {
+    journey.current.onPick = (station) => goTo(station + 1);
+  }, [goTo]);
+
+  /* Horizontal drag on the hero splits the segments; vertical scroll
+     stays with the browser (touch-action: pan-y). */
   const onDown = (e: React.PointerEvent) => {
     if (!gl) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    grab.current = { x: e.clientX, t: performance.now(), samples: [{ x: e.clientX, t: performance.now() }] };
-    drag.current.dragging = true;
-    drag.current.velY = 0;
+    grab.current = { x: e.clientX };
   };
   const onMove = (e: React.PointerEvent) => {
     const g = grab.current;
     if (!g) return;
-    const dx = e.clientX - g.x;
-    drag.current.rotY += dx * 0.0052;
-    drag.current.explodeTarget = Math.min(1, Math.abs(e.clientX - g.samples[0].x) / 260);
-    g.x = e.clientX;
-    g.samples.push({ x: e.clientX, t: performance.now() });
-    if (g.samples.length > 6) g.samples.shift();
-    drag.current.invalidate?.();
+    journey.current.explodeTarget = Math.min(
+      1,
+      Math.abs(e.clientX - g.x) / 280,
+    );
+    journey.current.invalidate?.();
   };
   const onUp = () => {
-    const g = grab.current;
-    if (g && g.samples.length > 1) {
-      const first = g.samples[0];
-      const last = g.samples[g.samples.length - 1];
-      const dt = Math.max(16, last.t - first.t) / 1000;
-      drag.current.velY = ((last.x - first.x) / dt) * 0.0052;
-    }
     grab.current = null;
-    drag.current.dragging = false;
-    drag.current.explodeTarget = 0;
-    drag.current.invalidate?.();
+    journey.current.explodeTarget = split ? 1 : 0;
+    journey.current.invalidate?.();
+  };
+
+  const demo = (i: number) => {
+    switch (i) {
+      case 0:
+        return (
+          <div className="demo">
+            <div className="seg-control" role="group" aria-label="Yard light">
+              {GROUNDS.map((label, g) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={ground === g}
+                  disabled={gl === false}
+                  className={ground === g ? "on" : ""}
+                  onClick={() => setGround(g as 0 | 1 | 2)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="demo-note">
+              {gl === false
+                ? "3D is off, so the drawing keeps dawn fog. The decision still reads."
+                : `Ground locked: ${GROUNDS[ground].toLowerCase()}. One light decision, carried by every station.`}
+            </p>
+          </div>
+        );
+      case 1:
+        return (
+          <div className="demo">
+            <button
+              type="button"
+              className={split ? "btn on" : "btn"}
+              aria-pressed={split}
+              disabled={gl === false}
+              onClick={() => setSplit(!split)}
+            >
+              {split ? "Join the segments" : "Split the segments"}
+            </button>
+            <p className="demo-note">
+              {gl === false
+                ? "3D is off — the blueprint shows all nine segments and their seams."
+                : "Exploded view along the spine. Clicking any segment travels to its station."}
+            </p>
+          </div>
+        );
+      case 2:
+        return (
+          <div className="demo">
+            <button
+              type="button"
+              className={frozen ? "btn on" : "btn"}
+              aria-pressed={frozen}
+              disabled={reduced}
+              onClick={togglePaused}
+            >
+              {reduced
+                ? "Motion reduced by your system"
+                : paused
+                  ? "Resume motion"
+                  : "Pause motion"}
+            </button>
+            <p className="demo-note">
+              {frozen
+                ? "Gate closed: idle, glide, and shader are off. Scroll still travels — that is navigation, not decoration."
+                : "Gate open. One switch in the header, the same switch here — no moving thing escapes it."}
+            </p>
+          </div>
+        );
+      case 3:
+        return (
+          <div className="demo">
+            <button
+              type="button"
+              className={shader ? "btn on" : "btn"}
+              aria-pressed={shader}
+              disabled={gl === false}
+              onClick={() => setShader(!shader)}
+            >
+              {shader ? "Shader off" : "Run the shader"}
+            </button>
+            <p className="demo-note">
+              {gl === false
+                ? "3D is off, so no shader runs. The fallback is a drawing, not a black box."
+                : "The active segment wears fresnel + contour bands. Palette from DESIGN.md tokens, never invented in GLSL."}
+            </p>
+          </div>
+        );
+      case 4:
+        return (
+          <div className="demo">
+            <div className="tiers" role="group" aria-label="Render tier">
+              {TIERS.map((t, ti) => (
+                <button
+                  key={t.label}
+                  type="button"
+                  aria-pressed={tierUi === ti}
+                  disabled={gl === false}
+                  className={gl !== false && tierUi === ti ? "on" : ""}
+                  onClick={() => setTierUi(ti as Tier)}
+                >
+                  <span className="tier-label">{t.label}</span>
+                  <span className="tier-name">{t.name}</span>
+                </button>
+              ))}
+            </div>
+            <p className="readout" aria-live="polite">
+              {gl === false
+                ? "3D off, blueprint shown. Tier switcher disabled, nothing to render."
+                : `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name} · ${readout.fps || "—"} fps measured · dpr ${readout.dpr.toFixed(2)} · ?gl=0 always works`}
+            </p>
+          </div>
+        );
+      case 5:
+        return (
+          <div className="demo">
+            <button
+              type="button"
+              className={frame375 ? "btn on" : "btn"}
+              aria-pressed={frame375}
+              onClick={() => setFrame375(!frame375)}
+            >
+              {frame375 ? "Remove the 375 frame" : "Drop the 375 frame"}
+            </button>
+            <p className="demo-note">
+              The frame is 375 CSS pixels wide, exactly. Inside it, this page
+              keeps one action per screen and targets of at least 44px.
+            </p>
+          </div>
+        );
+      case 6:
+        return (
+          <div className="demo">
+            {(
+              [
+                ["Design", 40],
+                ["Usability", 30],
+                ["Creativity", 20],
+                ["Content", 10],
+              ] as const
+            ).map(([label, weight]) => (
+              <div className="audit-row" key={label}>
+                <span>{label}</span>
+                <span className="audit-bar" aria-hidden>
+                  <span style={{ width: `${weight * 2.5}%` }} />
+                </span>
+                <strong>{weight}%</strong>
+              </div>
+            ))}
+            <p className="demo-note">
+              Awwwards weights. Fundamentals carry 70% — effects without type
+              and clarity are shiny slop.
+            </p>
+          </div>
+        );
+      case 7:
+        return (
+          <div className="demo">
+            <div className="swatches">
+              {(
+                [
+                  ["fog", "#D9E1EC"],
+                  ["paper", "#EFF3F8"],
+                  ["ink", "#0B1220"],
+                  ["steel", "#46566E"],
+                  ["concrete", "#93A3B8"],
+                  ["lamp", "#1E6BFF"],
+                ] as const
+              ).map(([name, hex]) => (
+                <span className="swatch" key={name}>
+                  <span
+                    className="swatch-chip"
+                    style={{ background: hex }}
+                    aria-hidden
+                  />
+                  {name}
+                  <br />
+                  {hex}
+                </span>
+              ))}
+            </div>
+            <p className="specimen">
+              Archivo carries display and text; hierarchy comes from size.
+              Glow stays under ten percent of the surface.
+            </p>
+          </div>
+        );
+      default:
+        return (
+          <div className="demo">
+            {[
+              "Deploy to a real URL",
+              "Screenshot the live render, 1440 + 375",
+              "Fix what the screenshots show",
+              "Redeploy, review again — then final",
+            ].map((step, si) => (
+              <label className="ship-step" key={step}>
+                <input
+                  type="checkbox"
+                  checked={shipDone[si]}
+                  onChange={() =>
+                    setShipDone((prev) =>
+                      prev.map((v, vi) => (vi === si ? !v : v)),
+                    )
+                  }
+                />
+                <span>{step}</span>
+              </label>
+            ))}
+          </div>
+        );
+    }
   };
 
   return (
     <main>
-      <div className="arena" aria-hidden>
-        {gl === true
-          ? <Arena tier={tierRender} active={active} frozen={frozen} drag={drag} />
-          : gl === false
-            ? <div className="fallback-wrap"><Fallback2D reason="WebGL off" /></div>
-            : null}
+      {/* One fixed yard behind everything; silhouette poster paints first. */}
+      <div className="yard" aria-hidden>
+        {gl === true ? (
+          <>
+            <div className={yardReady ? "poster poster--gone" : "poster"}>
+              <Fallback2D poster />
+            </div>
+            <div
+              className="yard-canvas"
+              ref={(el) => {
+                if (el && !yardReady) {
+                  const check = () => {
+                    if (el.querySelector("canvas")) setYardReady(true);
+                    else window.setTimeout(check, 120);
+                  };
+                  check();
+                }
+              }}
+            >
+              <Yard journey={journey} frozen={frozen} tier={tierRender} />
+            </div>
+          </>
+        ) : gl === false ? (
+          <div className="fallback-wrap">
+            <Fallback2D active={active} />
+          </div>
+        ) : (
+          <div className="fallback-wrap">
+            <Fallback2D poster />
+          </div>
+        )}
       </div>
-      <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />
+      {frame375 && (
+        <div className="frame375" aria-hidden>
+          <span>375</span>
+        </div>
+      )}
 
-      <header className={scrolled ? "top scrolled" : "top"}>
-        <span className="wordmark">Scorpio Boyz Nex</span>
-        <button
-          type="button" className="pause" onClick={togglePaused}
-          aria-pressed={frozen} disabled={reduced}
-          title={reduced ? "Your system asks for reduced motion" : undefined}
-        >
-          {reduced ? "Motion reduced by system" : paused ? "Resume motion" : "Pause motion"}
-        </button>
+      <header className="top">
+        <span className="wordmark">immersive-web-skills</span>
+        <nav className="top-actions" aria-label="Page">
+          <button
+            type="button"
+            className="top-btn"
+            onClick={togglePaused}
+            aria-pressed={frozen}
+            disabled={reduced}
+            title={reduced ? "Your system asks for reduced motion" : undefined}
+          >
+            {reduced ? "Motion reduced" : paused ? "Resume motion" : "Pause motion"}
+          </button>
+          <a className="top-btn" href={REPO}>
+            GitHub
+          </a>
+          <button
+            type="button"
+            className="top-btn top-btn--solid"
+            onClick={() => goTo(10)}
+          >
+            Install
+          </button>
+        </nav>
       </header>
 
-      <section className="hero">
+      <nav className="rail" aria-label="Stations">
+        {STATIONS.map((s, i) => (
+          <button
+            key={s.name}
+            type="button"
+            className={active === i ? "rail-btn on" : "rail-btn"}
+            aria-label={`Station ${i + 1}: ${s.name}`}
+            aria-current={active === i ? "true" : undefined}
+            onClick={() => goTo(i + 1)}
+          >
+            {String(i + 1).padStart(2, "0")}
+          </button>
+        ))}
+      </nav>
+
+      <section
+        className="hero"
+        ref={(el) => { sections.current[0] = el; }}
+      >
         <div
           className="drag-layer"
           onPointerDown={onDown}
@@ -147,139 +522,79 @@ export default function Page() {
           onPointerCancel={onUp}
           aria-hidden
         />
-        <p className="fig" aria-hidden>
-          <span className="fig-line" />
-          fig. 01, the sting. Nine segments, one per skill.
-        </p>
-        {gl && (
-          <div className="dim" aria-hidden>
-            <span className="dim-label">arc, 9 segments, blade</span>
-          </div>
-        )}
         <div className="hero-copy">
-          <motion.h1
-            initial={reduced ? false : { opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          >
-            A 3D website that survives a phone.
-          </motion.h1>
-          <motion.p
-            className="lede"
-            initial={reduced ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <h1>A 3D website that survives a phone.</h1>
+          <p className="lede">
             Nine lean skills teach any AI to art-direct, build, and audit an
-            immersive site. This page is the proof.{" "}
+            immersive site. This page is the proof: scroll to travel the
+            tail, one segment per skill.
+          </p>
+          <InstallCommand />
+          <p className="hero-hint">
             {gl === false
-              ? "3D is off here, so the sting is drawn as a blueprint and every word still reads."
-              : "Drag the sting apart, then switch its render tier."}
-          </motion.p>
-          <div className="tiers" role="group" aria-label="Render tier">
-            {TIERS.map((t, i) => (
-              <button
-                key={t.label}
-                type="button"
-                aria-pressed={tierUi === i}
-                disabled={gl === false}
-                className={gl !== false && tierUi === i ? "on" : ""}
-                onClick={() => setTierUi(i as Tier)}
-              >
-                <span className="tier-label">{t.label}</span>
-                <span className="tier-name">{t.name}</span>
-              </button>
-            ))}
-          </div>
-          <p className="readout" aria-live="polite">
-            {gl === false ? (
-              "3D off, blueprint shown. Tier switcher disabled, nothing to render."
-            ) : (
-              <>
-                tier {TIERS[tierUi].label} {TIERS[tierUi].name}, dpr capped 1.75,
-                pause and <span className="nowrap">?gl=0</span> always available
-              </>
-            )}
+              ? "3D is off here — the tail is a technical drawing and every word still reads. "
+              : "Drag the tail sideways to split it. "}
+            Scroll: 01 → 09, then the sting plants the command.
           </p>
         </div>
       </section>
 
-      {/* One bench instead of an index plus nine repeated stations: pick a
-          skill, its segment lights on the sting, the bench runs it live. */}
-      <section className="bench" aria-label="The nine skills, demonstrated">
-        <div className="bench-head">
-          <h2>Nine skills, one bench.</h2>
-          <p>Select a skill. Its segment lights on the sting, and the bench runs the skill instead of describing it twice.</p>
-        </div>
-        <div className="bench-grid">
-          <div className="index" role="group" aria-label="Choose a skill">
-            {SKILLS.map((s, i) => (
-              <button
-                key={s.name}
-                type="button"
-                aria-pressed={active === i}
-                className={active === i ? "on" : ""}
-                onClick={() => setActive(i)}
-                onFocus={() => setActive(i)}
-              >
-                <span className="index-num">{String(i + 1).padStart(2, "0")}</span>
-                <span className="index-name">{s.name}</span>
-                <span className="index-spec">{s.spec}</span>
-              </button>
-            ))}
-          </div>
-          <article className="demo-panel" aria-live="polite">
-            <div className="demo-head">
-              <span className="demo-num" aria-hidden>{String(active + 1).padStart(2, "0")}</span>
-              <div>
-                <h3>{skill.name}</h3>
-                <p className="demo-desc">{skill.desc}</p>
-              </div>
-            </div>
-            <div className="demo-body" key={active}>
-              <Demo index={active} gl={gl} frozen={frozen} />
-            </div>
-            <p className="demo-spec">{skill.spec}</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="ship">
-        <h2>Install it into your AI.</h2>
-        <p>
-          Claude, Codex, Cursor, Antigravity, Copilot, Gemini. One command,
-          nine skills, art direction first. This starter is MIT; GSAP, used
-          by the motion skill, is under GreenSock&rsquo;s Standard License,
-          not MIT.
-        </p>
-        <a className="repo" href="https://github.com/scorpioboyznex/immersive-web-skills">
-          github.com/scorpioboyznex/immersive-web-skills
-        </a>
-      </section>
-
-      <footer className={barHidden ? "install hidden" : "install"}>
-        <code>
-          <span>npx skills add </span>
-          <span>scorpioboyznex/immersive-web-skills</span>
-        </code>
-        <button
-          type="button"
-          aria-live="polite"
-          onClick={async () => {
-            // "Copied" only after the clipboard actually accepted it
-            // (AUDIT2: label lied when writeText was denied).
-            try {
-              if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
-              await navigator.clipboard.writeText(cmd);
-              setCopyState("copied");
-            } catch {
-              setCopyState("failed");
-            }
-            window.setTimeout(() => setCopyState("idle"), 2400);
-          }}
+      {STATIONS.map((s, i) => (
+        <section
+          key={s.name}
+          className={i % 2 === 0 ? "station station--left" : "station station--right"}
+          aria-label={`Station ${i + 1}: ${s.name}`}
+          ref={(el) => { sections.current[i + 1] = el; }}
         >
-          {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
-        </button>
+          <article className="panel">
+            <p className="panel-group">
+              {s.group} · {String(i + 1).padStart(2, "0")} of 09
+            </p>
+            <div className="panel-head">
+              <span className="panel-num" aria-hidden>
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h2>{s.name}</h2>
+            </div>
+            <p className="panel-desc">{s.desc}</p>
+            {demo(i)}
+            <p className="panel-spec">{s.spec}</p>
+          </article>
+        </section>
+      ))}
+
+      <section
+        className="finale"
+        ref={(el) => { sections.current[10] = el; }}
+        aria-label="Install"
+      >
+        <div className="finale-copy">
+          <h2>Plant the command.</h2>
+          <p>
+            Claude, Codex, Cursor, Antigravity, Copilot, Gemini. One command,
+            nine skills, art direction first. This starter is MIT; GSAP, used
+            by the motion skill, is under GreenSock&rsquo;s Standard License,
+            not MIT.
+          </p>
+          <InstallCommand large />
+          <a className="repo" href={REPO}>
+            github.com/scorpioboyznex/immersive-web-skills
+          </a>
+        </div>
+      </section>
+
+      <footer className="footer">
+        <p className="footer-mark" aria-hidden>
+          immersive-web-skills
+        </p>
+        <div className="footer-row">
+          <span>Scorpio Boyz Nex — Silent. Loyal. Next.</span>
+          <span className="footer-links">
+            <a href={REPO}>GitHub</a>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/?gl=0">?gl=0 blueprint</a>
+          </span>
+        </div>
       </footer>
     </main>
   );

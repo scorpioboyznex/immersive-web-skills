@@ -1,8 +1,9 @@
 /**
- * Real-render proof shots (skill 07): desktop 1440 + mobile 375,
- * plus the ?gl=0 fallback state. Usage:
+ * Real-render proof shots (skill 07): desktop 1440 + mobile 375 across the
+ * scroll journey (hero, stations, finale), plus the ?gl=0 fallback.
+ * Usage:
  *   npm run build && npm run start   (in another terminal)
- *   npm run screenshot               (BASE_URL env to override)
+ *   npm run screenshot               (BASE_URL / OUT_DIR / PREFIX env)
  * Headless Chromium is a software renderer, so the 3D shots use ?gl=1
  * to force WebGL — exactly what that flag exists for.
  */
@@ -12,15 +13,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT = new URL("../docs/", import.meta.url).pathname;
+const OUT = process.env.OUT_DIR ?? new URL("../docs/", import.meta.url).pathname;
+const PREFIX = process.env.PREFIX ?? "";
 
 async function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
   const cache = join(homedir(), ".cache/ms-playwright");
   try {
-    const dirs = (await readdir(cache)).filter((d) =>
-      d.startsWith("chromium"),
-    );
+    const dirs = (await readdir(cache)).filter((d) => d.startsWith("chromium"));
     for (const d of dirs.sort().reverse()) {
       for (const rel of [
         "chrome-linux/chrome",
@@ -43,11 +43,16 @@ async function findChromium() {
 }
 
 const shots = [
-  { name: "desktop-1440.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, full: false },
-  { name: "desktop-1440-full.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, full: true },
-  { name: "mobile-375.png", width: 375, height: 812, url: `${BASE}/?gl=1`, full: false },
-  { name: "mobile-375-full.png", width: 375, height: 812, url: `${BASE}/?gl=1`, full: true },
-  { name: "desktop-1440-gl0-fallback.png", width: 1440, height: 900, url: `${BASE}/?gl=0`, full: false },
+  { name: "desktop-1440-hero.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 0 },
+  { name: "desktop-1440-station01.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 1 },
+  { name: "desktop-1440-station05.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 5 },
+  { name: "desktop-1440-station09.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 9 },
+  { name: "desktop-1440-finale.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 10 },
+  { name: "mobile-375-hero.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 0 },
+  { name: "mobile-375-station01.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 1 },
+  { name: "mobile-375-finale.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 10 },
+  { name: "desktop-1440-gl0.png", width: 1440, height: 900, url: `${BASE}/?gl=0`, at: 0 },
+  { name: "mobile-375-gl0.png", width: 375, height: 812, url: `${BASE}/?gl=0`, at: 1 },
 ];
 
 await mkdir(OUT, { recursive: true });
@@ -56,7 +61,8 @@ const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader"],
 });
 
-for (const shot of shots) {
+const only = process.env.ONLY?.split(",").filter(Boolean);
+for (const shot of only ? shots.filter((s) => only.includes(s.name)) : shots) {
   const page = await browser.newPage({
     viewport: { width: shot.width, height: shot.height },
     deviceScaleFactor: 1,
@@ -67,20 +73,32 @@ for (const shot of shots) {
   });
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(shot.url, { waitUntil: "networkidle" });
-  // Wait until the GPU gate has actually decided (readout leaves "…"),
-  // then let the sting settle into a composed angle and fonts settle.
   if (shot.url.includes("gl=1")) {
-    await page.waitForSelector(".arena canvas", { timeout: 30000 });
+    await page.waitForSelector(".yard canvas", { timeout: 30000 });
   }
-  await page.waitForTimeout(4200);
+  await page.waitForTimeout(2000);
+  if (shot.at > 0) {
+    await page.evaluate((index) => {
+      const sections = document.querySelectorAll("main > section");
+      const el = sections[index];
+      if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
+    }, shot.at);
+    // Camera glide + material settle on the software renderer.
+    await page.waitForTimeout(2400);
+  }
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Pause motion",
+    );
+    btn?.click();
+  });
+  await page.waitForTimeout(900);
   await page.screenshot({
-    path: join(OUT, shot.name),
-    fullPage: shot.full,
-    animations: "disabled",
-    timeout: 60000,
+    path: join(OUT, PREFIX + shot.name),
+    timeout: 180000,
   });
   console.log(
-    `${shot.name}  console-errors=${errors.length}${errors.length ? " :: " + errors.join(" | ") : ""}`,
+    `${PREFIX + shot.name}  console-errors=${errors.length}${errors.length ? " :: " + errors.join(" | ") : ""}`,
   );
   await page.close();
 }
