@@ -108,8 +108,8 @@ export default function Fallback2D({
           <polygon points={shield(25, 37)} className="fb-seg" />
           <polygon points={shield(25, 37, 0.72)} className="fb-bevel" />
         </g>
-        <polygon points="724,304 762,272 768,284 734,320" className="fb-blade" />
-        <polygon points="730,340 768,358 762,370 724,354" className="fb-blade" />
+        <polygon points="718,304 750,274 756,286 728,320" className="fb-blade" />
+        <polygon points="722,340 754,356 748,368 718,354" className="fb-blade" />
       </g>
       {LEGS.map((l, i) => (
         <Leg key={`far-${i}`} {...l} far />
@@ -210,25 +210,25 @@ export default function Fallback2D({
       {/* near pedipalp claw: arm, bulky palm, open pincer */}
       <polyline points="626,384 680,348 714,366" className="fb-leg" />
       <circle cx="680" cy="348" r="9" className="fb-joint-disc" />
-      <g transform="translate(728 380) rotate(62)">
+      <g transform="translate(720 380) rotate(62)">
         <polygon points={shield(32, 46)} className="fb-seg" />
         <polygon points={shield(32, 46, 0.74)} className="fb-bevel" />
         <line x1="-14" y1="-34" x2="14" y2="-34" className="fb-bevel" />
       </g>
-      <polygon points="740,350 778,316 785,329 752,368" className="fb-blade" />
-      <polygon points="748,402 784,424 777,438 740,418" className="fb-blade" />
+      <polygon points="732,350 764,318 771,331 744,368" className="fb-blade" />
+      <polygon points="740,402 770,422 763,436 732,418" className="fb-blade" />
 
       {/* telson: bulb + blade planted between the claws */}
-      <g transform="translate(711 398) rotate(-8)">
+      <g transform="translate(704 398) rotate(-8)">
         <polygon points={shield(17, 24)} className="fb-seg" />
         <polygon points={shield(17, 24, 0.72)} className="fb-bevel" />
       </g>
-      <polygon points="698,414 725,414 714,452" className="fb-blade" />
-      <line x1="711" y1="414" x2="714" y2="452" className="fb-bevel" />
-      <circle cx="714" cy="452" r="5" className="fb-tip" />
+      <polygon points="691,414 718,414 708,452" className="fb-blade" />
+      <line x1="704" y1="414" x2="708" y2="452" className="fb-bevel" />
+      <circle cx="708" cy="452" r="5" className="fb-tip" />
       {/* contact pool ticks at the plant point */}
-      <line x1="688" y1="452" x2="702" y2="452" className="fb-pool" />
-      <line x1="726" y1="452" x2="740" y2="452" className="fb-pool" />
+      <line x1="682" y1="452" x2="696" y2="452" className="fb-pool" />
+      <line x1="720" y1="452" x2="734" y2="452" className="fb-pool" />
 
       {/* ground line + section hatch */}
       <line x1="8" y1="452" x2="792" y2="452" className="fb-ground" />
@@ -274,14 +274,13 @@ export default function Fallback2D({
       </g>
       <text x="742" y="130" textAnchor="end" className="fb-anno fb-anno--minor">BELLOWS JOINT</text>
       <g className="fb-leader">
-        <line x1="752" y1="330" x2="736" y2="272" />
-        <line x1="736" y1="272" x2="700" y2="272" />
+        <line x1="748" y1="336" x2="762" y2="252" />
       </g>
-      <text x="692" y="276" textAnchor="end" className="fb-anno fb-anno--minor">PEDIPALP CLAW</text>
+      <text x="788" y="244" textAnchor="end" className="fb-anno fb-anno--minor">PEDIPALP CLAW</text>
       <g className="fb-leader">
-        <line x1="714" y1="428" x2="668" y2="444" />
+        <line x1="708" y1="458" x2="708" y2="466" />
       </g>
-      <text x="652" y="448" textAnchor="end" className="fb-anno fb-anno--big">TELSON BLADE</text>
+      <text x="788" y="482" textAnchor="end" className="fb-anno fb-anno--big">TELSON BLADE</text>
       <text x="16" y="34" className="fb-anno fb-anno--big">FIG. 01 — TEST YARD</text>
       <text x="16" y="54" className="fb-anno fb-anno--dim fb-anno--minor">SCALE — THREE STOREYS</text>
     </svg>

@@ -746,6 +746,7 @@ main.is-dark .top .top-btn--solid:hover { background: #fff; }
    one blue mark is its seam. Annotations read at desktop size. */
 .fb-seg--on { fill: rgb(30 107 255 / 0.07); stroke: #2c3a50; }
 .fb-fin--on { fill: rgb(61 78 102 / 0.3); stroke: #2c3a50; }
+.fb-seam--on { stroke: #141e2e; } /* active shown by marker+fill, no blue scribble */
 .fb-anno--big { fill: var(--ink); font-weight: 600; }
 .fb-anno { fill: #46566e; }
 
