@@ -4,11 +4,16 @@ The showcase site for [immersive-web-skills](../README.md), built with the
 skills it ships. If the page looks like a template, the repo has failed its
 own audit — that is the point of keeping the proof in the same repo.
 
-Concept: a dawn test yard. A three-storey matte-steel scorpion tail arcs
-over wet concrete in blue-grey fog, and scrolling drives the camera along
-its nine segments — each one a station that runs one skill — until the
-sting lights blue and plants the install command in the ground. Full art
-direction in [`DESIGN.md`](DESIGN.md).
+Concept: a dawn test yard. A complete mechanical scorpion — authored
+armour body, piston claws, eight jointed legs, three-storey tail — stands
+on wet concrete in blue-grey fog, lit by a self-hosted dawn HDRI with real
+CC0 PBR steel/concrete (provenance in `public/assets/LICENSES.md`) and a
+tiered cinematic post chain (selective bloom, desktop DOF, ACES once,
+vignette, grain). Scrolling drives the camera along the tail's nine
+segments — each one a station that runs one skill — until the sting lights
+blue and plants the install command in the ground. Full art direction in
+[`DESIGN.md`](DESIGN.md). Kill-switches: `?gl=0` 2D blueprint, `?post=0`
+ungraded scene for weak GPUs.
 
 ![Desktop 1440](docs/desktop-1440-hero.png)
 ![Mobile 375](docs/mobile-375-hero.png)

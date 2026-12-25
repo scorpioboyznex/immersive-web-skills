@@ -65,6 +65,12 @@ const browser = await chromium.launch({
 
 const only = process.env.ONLY?.split(",").filter(Boolean);
 const page = await browser.newPage({ deviceScaleFactor: 1 });
+// Paused motion = demand frameloop: one settled frame per scroll stop.
+// On a software rasteriser a continuous post chain starves capture;
+// the frozen frame is the same render, held still.
+await page.addInitScript(() => {
+  try { localStorage.setItem("iw-motion-paused", "1"); } catch {}
+});
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 page.on("pageerror", (e) => errors.push(String(e)));
@@ -85,7 +91,7 @@ for (const shot of only ? shots.filter((x) => only.includes(x.name)) : shots) {
     } else {
       await page.waitForSelector("main.gl0", { timeout: 60000 });
     }
-    await page.waitForTimeout(1800);
+    await page.waitForTimeout(4500);
   }
   await page.evaluate((index) => {
     const sections = document.querySelectorAll("main > section");

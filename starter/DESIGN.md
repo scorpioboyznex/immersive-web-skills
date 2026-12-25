@@ -1,10 +1,14 @@
-# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 4, 25 Dec 2026)
+# DESIGN.md — immersive-web-skills starter / showcase (cinematic rebuild, 25 Dec 2026)
 
 ## Concept (one sentence, allowed to fail)
-A dawn test yard: a three-storey matte-steel scorpion tail arcs over wet
-concrete in blue-grey fog, and scrolling drives the camera along its nine
-segments — each one opening to run one skill — until the sting lights blue
-and plants the install command in the ground.
+A dawn test yard: a complete mechanical scorpion (authored armour body,
+piston claws, eight jointed legs) stands on wet concrete in blue-grey fog,
+its three-storey tail arcing overhead; scrolling drives the camera along
+the tail's nine segments — each one opening to run one skill — until the
+sting lights blue and plants the install command in the ground. Cinematic
+layer: CC0 PBR (ARM + nor_gl, binary metalness), dawn HDRI lighting-only
+(Lightformer on mobile), selective bloom / desktop DOF / ACES-once /
+vignette / grain, ground fog + dust, film light ratio key:fill:rim.
 
 Swap test: this sentence cannot describe a SaaS dashboard, a portfolio, or a
 crypto landing page without changing. It only makes sense for Scorpio Boyz

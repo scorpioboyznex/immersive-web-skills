@@ -190,11 +190,17 @@ export default function Page() {
   useEffect(() => {
     if (!gl) return;
     const id = window.setInterval(() => {
-      setReadout({
-        fps: journey.current.fps,
-        dpr: journey.current.dpr,
-        software: journey.current.software,
-      });
+      setReadout((prev) =>
+        prev.fps === journey.current.fps &&
+        prev.dpr === journey.current.dpr &&
+        prev.software === journey.current.software
+          ? prev
+          : {
+              fps: journey.current.fps,
+              dpr: journey.current.dpr,
+              software: journey.current.software,
+            },
+      );
       // Belt and braces: the rail can never lag the journey state.
       setActive((prev) =>
         prev === journey.current.active ? prev : journey.current.active,
