@@ -14,7 +14,8 @@ export default function Fallback2D({
   active?: number;
   poster?: boolean;
 }) {
-  const warp = Array.from({ length: 37 }, (_, i) => 470 + i * 13);
+  const warp = Array.from({ length: 37 }, (_, i) => 438 + i * 12.6);
+  const shuttleX = poster ? 664 : 560 + (active % 3) * 90;
   const bands = Array.from({ length: 9 }, (_, i) => i);
   return (
     <svg
@@ -42,57 +43,45 @@ export default function Fallback2D({
         <line key={i} x1={410 + i * 27} y1="812" x2={410 + i * 27} y2={i % 5 === 0 ? 796 : 804} stroke="#46566E" strokeWidth="1" />
       ))}
 
-      {/* back frame */}
-      <g stroke="#2A3648" strokeWidth="10">
-        <line x1="500" y1="120" x2="500" y2="790" />
-        <line x1="970" y1="120" x2="970" y2="790" />
-        <line x1="480" y1="130" x2="990" y2="130" />
-      </g>
-      {/* depth braces */}
-      <g stroke="#46566E" strokeWidth="3">
-        <line x1="430" y1="170" x2="500" y2="120" />
-        <line x1="900" y1="170" x2="970" y2="120" />
-        <line x1="430" y1="760" x2="500" y2="790" />
-        <line x1="900" y1="760" x2="970" y2="790" />
+      {/* orthographic elevation: one frame plane, no perspective leak */}
+      <g stroke="#2A3648" strokeWidth="6">
+        <line x1="430" y1="150" x2="900" y2="150" />
       </g>
 
       {/* warp threads */}
       <g stroke="#9AA7B8" strokeWidth="1.4" opacity="0.75">
         {warp.map((x) => (
-          <line key={x} x1={x - 40} y1="215" x2={x - 40} y2="470" />
+          <line key={x} x1={x} y1="231" x2={x} y2="470" />
         ))}
       </g>
       {/* the one blue thread */}
-      <line x1="664" y1="150" x2="664" y2="640" stroke="#2E7CF6" strokeWidth="4" />
-      <circle cx="664" cy="470" r="7" fill="#2E7CF6" />
+      <line x1={shuttleX} y1="162" x2={shuttleX} y2="433" stroke="#2E7CF6" strokeWidth="4" />
 
-      {/* cloth: woven bands coming out toward the viewer */}
-      <polygon points="430,470 900,470 1010,800 540,800" fill="url(#weave)" />
-      <polygon points="430,470 900,470 1010,800 540,800" fill="none" stroke="#EDE8DC" strokeWidth="2" />
+      {/* cloth: a rectangle in the frame plane, nine horizontal bands,
+          numbers inside the selvedge — pure elevation, no trapezoid */}
+      <rect x="430" y="470" width="470" height="272" fill="url(#weave)" />
       {bands.map((i) => {
-        const t0 = i / 9;
-        const t1 = (i + 1) / 9;
-        const y0 = 470 + t0 * 330;
-        const y1 = 470 + t1 * 330;
-        const lx0 = 430 + t0 * 110;
-        const rx0 = 900 + t0 * 110;
-        const lx1 = 430 + t1 * 110;
-        const rx1 = 900 + t1 * 110;
+        const y0 = 470 + (i * 272) / 9;
         const isActive = !poster && i === 8 - active;
+        const num = 9 - i;
         return (
           <g key={i}>
-            {isActive && (
-              <polygon points={`${lx0},${y0} ${rx0},${y0} ${rx1},${y1} ${lx1},${y1}`} fill="#2E7CF6" opacity="0.28" />
-            )}
-            <line x1={lx0} y1={y0} x2={rx0} y2={y0} stroke={isActive ? "#2E7CF6" : "#B4A888"} strokeWidth={isActive ? 3 : 1.4} />
-            <text x={rx0 + 18} y={y0 + 22} fill={isActive ? "#2E7CF6" : "#5B6B82"} fontFamily="monospace" fontSize="17">
-              {String(9 - i).padStart(2, "0")}
+            {i % 2 === 1 && <rect x="430" y={y0} width="470" height={272 / 9} fill="#070B12" opacity="0.07" />}
+            {isActive && <rect x="430" y={y0} width="470" height={272 / 9} fill="#2E7CF6" opacity="0.28" />}
+            <line x1="430" y1={y0} x2="900" y2={y0} stroke={isActive ? "#2E7CF6" : "#A99B78"} strokeWidth={isActive ? 3 : 1.6} />
+            <text
+              className={num === 1 || num === 5 || num === 9 ? "band-num band-num--major" : "band-num"}
+              x="446" y={y0 + 21}
+              fill={isActive ? "#1D5FC4" : "#5B6B82"} fontFamily="monospace" fontSize="16"
+            >
+              {String(num).padStart(2, "0")}
             </text>
           </g>
         );
       })}
+      <rect x="430" y="470" width="470" height="272" fill="none" stroke="#EDE8DC" strokeWidth="2" />
       {/* blue weft across the cloth */}
-      <line x1="520" y1="640" x2="955" y2="640" stroke="#2E7CF6" strokeWidth="3" opacity="0.9" />
+      <line x1="430" y1="650" x2="900" y2="650" stroke="#2E7CF6" strokeWidth="3" opacity="0.9" />
 
       {/* front frame */}
       <g stroke="#131B28" strokeWidth="26">
@@ -122,10 +111,12 @@ export default function Fallback2D({
       </g>
 
       {/* shuttle */}
-      <g transform={`translate(${poster ? 700 : 560 + (active % 3) * 90} 448)`}>
-        <polygon points="-54,0 -26,-11 26,-11 54,0 26,11 -26,11" fill="#EDE8DC" stroke="#131B28" strokeWidth="2" />
-        <polygon points="26,-11 54,0 26,11" fill="#2E7CF6" />
-        <rect x="-26" y="-6" width="52" height="12" fill="#131B28" />
+      <g transform={`translate(${shuttleX} 448)`}>
+        <polygon points="-92,0 -44,-15 44,-15 92,0 44,15 -44,15" fill="#232F42" stroke="#9AA7B8" strokeWidth="2" />
+        <polygon points="44,-15 92,0 44,15" fill="#9AA7B8" />
+        <polygon points="-44,-15 -92,0 -44,15" fill="#9AA7B8" />
+        <rect x="-30" y="-7" width="60" height="14" fill="#1D5FC4" />
+        <circle cx="0" cy="-15" r="6" fill="none" stroke="#9AA7B8" strokeWidth="3" />
       </g>
 
       {/* pattern card with the mark, hanging above the beam */}

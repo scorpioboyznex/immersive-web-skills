@@ -39,7 +39,7 @@ function FrameMat({ tier }: { tier: Tier }) {
         <meshStandardMaterial color="#05070C" roughness={0.22} metalness={0.9} emissive="#0A1E44" emissiveIntensity={0.35} />
       );
     default:
-      return <meshStandardMaterial color="#42597A" roughness={0.30} metalness={0.82} />;
+      return <meshStandardMaterial color="#5A7194" roughness={0.36} metalness={0.78} />;
   }
 }
 function BoneMat({ tier }: { tier: Tier }) {
@@ -110,10 +110,13 @@ const CLOTH_FRAG = /* glsl */ `
     vec2 cell = floor(g);
     vec2 f = fract(g);
 
-    // weave structure: which thread is on top
+    // weave structure: which thread is on top. Each of the nine bands
+    // carries its own structure (offset by the chosen pattern), so the
+    // finale reads as nine woven skills, not one repeating texture.
+    float bandKind = mod(band + uPattern, 3.0);
     float over;
-    if (uPattern < 0.5) over = mod(cell.x + cell.y, 2.0);
-    else if (uPattern < 1.5) over = step(2.0, mod(cell.x - cell.y, 4.0));
+    if (bandKind < 0.5) over = mod(cell.x + cell.y, 2.0);
+    else if (bandKind < 1.5) over = step(2.0, mod(cell.x - cell.y, 4.0));
     else over = step(3.0, mod(cell.x + cell.y * 2.0, 5.0));
 
     float warpShade = 0.945 + 0.055 * sin(f.x * 3.14159);
@@ -122,6 +125,9 @@ const CLOTH_FRAG = /* glsl */ `
     float grain = 0.99 + 0.02 * hash(cell);
 
     vec3 col = bone * shade * grain;
+    // band value alternates like real woven stripes; stronger at finale
+    col *= 1.0 + (mod(band, 2.0) - 0.5) * (0.045 + 0.085 * uFinale);
+    col = mix(col, col * vec3(1.02, 0.985, 0.94), step(2.5, mod(band, 3.0)) * (0.35 + 0.65 * uFinale));
     // gentle vertical light falloff, warm key from upper left
     col *= 0.96 + 0.10 * vUv.y + 0.03 * (1.0 - vUv.x);
     // finale: the cut cloth stays warm bone, never dirty grey
@@ -135,8 +141,12 @@ const CLOTH_FRAG = /* glsl */ `
     }
 
     // band seams; the active band carries the blue
-    float seam = smoothstep(0.055, 0.0, fract(bandPos));
-    col = mix(col, ink, seam * 0.16);
+    float seam = smoothstep(0.075, 0.0, fract(bandPos));
+    col = mix(col, ink, seam * (0.30 + 0.30 * uFinale));
+    // stitched selvedge ticks down both edges, one per band
+    float tick = step(abs(vUv.x - 0.028), 0.012) * step(abs(fract(bandPos) - 0.5), 0.06);
+    tick += step(abs(vUv.x - 0.972), 0.012) * step(abs(fract(bandPos) - 0.5), 0.06);
+    if (woven) col = mix(col, blue, tick * (0.35 + 0.45 * uFinale));
     if (woven && band == activeBand) {
       col = mix(col, blue, (0.10 + 0.06 * sin(f.y * 3.14159)) * (1.0 - uFinale));
       col += blue * seam * 0.55;
@@ -152,11 +162,12 @@ const CLOTH_FRAG = /* glsl */ `
     col += fres * vec3(0.20, 0.22, 0.26);
 
     // station 04: contour bands + iridescence on the active band
-    if (uShader > 0.5 && woven && band == activeBand) {
-      float contour = smoothstep(0.46, 0.5, abs(fract((vUv.x + vUv.y) * 26.0 + uTime * 0.14) - 0.5));
-      vec3 irid = mix(blue, vec3(0.75, 0.85, 1.0), fres * 1.6);
-      col = mix(col, irid, 0.35 + 0.4 * contour);
-      col += blue * (1.0 - contour) * 0.25;
+    if (uShader > 0.5 && woven && band >= activeBand - 1.0 && band <= activeBand) {
+      float contour = smoothstep(0.42, 0.5, abs(fract((vUv.x + vUv.y) * 22.0 + uTime * 0.14) - 0.5));
+      vec3 irid = mix(blue, vec3(0.78, 0.87, 1.0), fres * 1.6);
+      col = mix(col, irid, 0.36 + 0.38 * contour);
+      col = mix(col, ink, (1.0 - contour) * 0.35);
+      col += blue * (1.0 - contour) * 0.3;
     }
 
     float alpha = 1.0;
@@ -178,6 +189,26 @@ const CLOTH_FRAG = /* glsl */ `
   }
 `;
 
+/* Woven-in band numbers for the finale: 01 at the first-woven bottom
+   band, 09 at the top — the recap reads off the cloth itself. */
+function bandNumberTextures(): THREE.Texture[] {
+  return Array.from({ length: 9 }, (_, i) => {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, 128, 64);
+    ctx.font = "600 40px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(29,95,196,0.92)";
+    ctx.fillText(String(i + 1).padStart(2, "0"), 64, 34);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  });
+}
+
 function glowTexture(): THREE.Texture {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -196,13 +227,15 @@ function glowTexture(): THREE.Texture {
 /* Camera keyframes: hero, nine passes, finale. Piecewise smoothstep
    between stops so each station framing is deterministic. */
 const CAM_POS: [number, number, number][] = [
-  [-0.7, 0.55, 14.6], [0.9, 1.35, 12.4], [-1.9, 0.8, 13.5], [1.7, 0.2, 12.6],
-  [-1.5, 0.05, 12.2], [0.7, -0.1, 13.6], [-1.1, -0.7, 12.5], [1.5, -0.5, 13.7],
-  [-1.7, 0.5, 12.8], [0.5, 0.95, 13.4], [-0.5, 0.3, 13.9],
+  [-0.7, 0.55, 14.6], [0.9, 1.5, 14.2], [-2.1, 0.9, 13.8], [1.9, 0.35, 13.2],
+  [-1.4, 0.1, 13.3], [0.6, 0.05, 13.2], [-1.0, -0.4, 12.9], [1.6, -0.4, 14.4],
+  [-1.8, 0.6, 13.9], [0.5, 1.05, 13.0], [-0.4, 0.25, 13.6],
 ];
+/* Loom scale per stop: Build passes push in close, Prove pulls back. */
+const LOOM_SCALE = [0.94, 0.90, 0.92, 0.94, 0.94, 0.93, 0.95, 0.88, 0.90, 0.93, 0.92];
 const LOOM_ROT = [-0.05, 0.10, -0.15, 0.13, -0.10, 0.06, -0.16, 0.11, -0.07, 0.05, -0.03];
 /* Loom x per stop: copy left -> loom right, copy right -> loom left. */
-const LOOM_X = [2.5, 2.5, -2.0, 2.5, -2.0, 2.5, -2.0, 2.5, -2.0, 2.5, 2.55];
+const LOOM_X = [2.55, 2.6, -2.05, 2.6, -3.02, 2.92, -3.02, 2.65, -2.1, 2.6, 2.98];
 const CAM_TGT: [number, number, number][] = [
   [1.15, 0.25, 0], [1.3, 0.95, 0], [1.05, 0.5, 0], [1.25, 0.3, 0],
   [1.1, 0.2, 0.2], [1.2, -0.1, 0.2], [1.1, -0.35, 0.3], [1.25, -0.15, 0.3],
@@ -248,6 +281,8 @@ function Scene({
     [],
   );
   const glow = useMemo(() => glowTexture(), []);
+  const bandNums = useMemo(() => bandNumberTextures(), []);
+  const bandNumMats = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
 
   useEffect(() => {
     journey.current.invalidate = invalidate;
@@ -269,12 +304,18 @@ function Scene({
   useEffect(() => {
     const m = new THREE.Matrix4();
     const col = new THREE.Color();
-    const warpCount = mobile ? 36 : 42;
+    const warpCount = mobile ? 54 : 76;
     for (let i = 0; i < warpCount; i++) {
-      const x = -2.3 + (4.6 * i) / (warpCount - 1);
-      m.makeTranslation(x, 0.85, i % 2 === 0 ? -0.16 : -0.05);
+      const x = -2.3 + (4.6 * i) / (warpCount - 1) + Math.sin(i * 12.9898) * 0.008;
+      const w = 0.65 + ((i * 37) % 10) / 14; // thread gauge varies
+      m.compose(
+        new THREE.Vector3(x, 0.85, i % 2 === 0 ? -0.16 : -0.05),
+        new THREE.Quaternion(),
+        new THREE.Vector3(w, 1, w),
+      );
       warpRef.current.setMatrixAt(i, m);
-      col.set(i % 5 === 0 ? "#B9C2CF" : STEEL).multiplyScalar(0.62 + (i % 7) * 0.05);
+      col.set(i % 6 === 0 ? "#C9CFD6" : i % 3 === 0 ? "#8E99A8" : "#6E7B8E")
+        .multiplyScalar(0.30 + ((i * 53) % 10) * 0.038);
       warpRef.current.setColorAt(i, col);
     }
     warpRef.current.instanceMatrix.needsUpdate = true;
@@ -335,13 +376,18 @@ function Scene({
       (1 - THREE.MathUtils.smoothstep(p, 9.05, 9.7));
     if (wide) {
       loom.current.position.y = 0.0;
-      loom.current.scale.setScalar(0.94);
+      const si = Math.min(9, Math.floor(p));
+      const sf = p - si;
+      const sScale = THREE.MathUtils.lerp(LOOM_SCALE[si], LOOM_SCALE[si + 1], sf * sf * (3 - 2 * sf));
+      loom.current.scale.setScalar(sScale * (size.width < 1200 ? 0.84 : 1));
     } else {
-      // hero/finale: loom owns the bottom ~40% stage; stations: close
-      // crop of cloth+shuttle above the sheet, readable at 375px
-      const baseY = THREE.MathUtils.lerp(-3.12, -2.8, finale);
+      // hero/finale: loom owns the bottom stage; stations: close
+      // crop of cloth+shuttle above the sheet, readable at 375px.
+      // Finale sits lower + smaller so the cut cloth is a visible
+      // stage under the copy, never a ghost behind it.
+      const baseY = THREE.MathUtils.lerp(-3.12, -3.42, finale);
       loom.current.position.y = THREE.MathUtils.lerp(baseY, 2.5, atStation);
-      const baseScale = THREE.MathUtils.lerp(0.80, 0.88, finale);
+      const baseScale = THREE.MathUtils.lerp(0.80, 0.83, finale);
       loom.current.scale.setScalar(THREE.MathUtils.lerp(baseScale, 0.98, atStation));
     }
     const cam = camera as THREE.PerspectiveCamera;
@@ -420,8 +466,9 @@ function Scene({
     blueThread.current.rotation.z = -j.pointerX * 0.02 + sx * -0.06;
     blueThread.current.position.x = sx + j.pointerX * 0.08;
     blueThread.current.visible = finale < 0.85;
+    bandNumMats.current.forEach((m) => { if (m) m.opacity = finale; });
     if (labelGlow.current) {
-      (labelGlow.current.material as THREE.SpriteMaterial).opacity = finale * 0.55;
+      (labelGlow.current.material as THREE.SpriteMaterial).opacity = finale * 0.12;
     }
 
     // measured fps for station 05; adaptive DPR only ever declines
@@ -445,7 +492,7 @@ function Scene({
     if ((allowed || settling) && !document.hidden) invalidate();
   });
 
-  const warpCount = mobile ? 36 : 42;
+  const warpCount = mobile ? 54 : 76;
 
   return (
     <>
@@ -462,10 +509,10 @@ function Scene({
         shadow-camera-top={7}
         shadow-camera-bottom={-7}
       />
-      <directionalLight position={[7, 3, -6]} intensity={1.7} color={THREAD} />
+      <directionalLight position={[7, 3, -6]} intensity={1.15} color={THREAD} />
       <directionalLight position={[0, 6, -8]} intensity={1.1} color="#DCE9F8" />
       <directionalLight position={[-7, 2, -5]} intensity={0.7} color="#CFE0F5" />
-      <pointLight position={[2.0, 1.6, 3.2]} intensity={7} distance={9} color={THREAD} />
+      <pointLight position={[2.0, 1.6, 3.2]} intensity={3.2} distance={9} color={THREAD} />
 
       <group ref={loom}>
         {/* floor */}
@@ -507,12 +554,16 @@ function Scene({
           {/* smoked-glass side plate */}
           <mesh position={[-2.6, 0.6, -0.45]}>
             <boxGeometry args={[0.05, 4.6, 0.85]} />
-            <meshStandardMaterial color="#3D5A86" roughness={0.15} metalness={0.3} transparent opacity={0.32} />
+            <meshStandardMaterial color="#22344E" roughness={0.15} metalness={0.3} transparent opacity={0.22} />
           </mesh>
           {/* steel rim edge: frame silhouette leaves the background */}
           <mesh position={[-2.42, 0.3, 0.2]}>
-            <boxGeometry args={[0.035, 6.9, 0.035]} />
-            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+            <boxGeometry args={[0.05, 6.9, 0.05]} />
+            <meshStandardMaterial color={SILVER} roughness={0.25} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.5} />
+          </mesh>
+          <mesh position={[-2.78, 0.3, 0.2]}>
+            <boxGeometry args={[0.04, 6.9, 0.04]} />
+            <meshStandardMaterial color={STEEL} roughness={0.3} metalness={0.9} emissive="#1B2637" emissiveIntensity={0.6} />
           </mesh>
           {/* T4 blue seam */}
           <mesh position={[-2.41, 0.3, 0.21]} visible={tier === 4}>
@@ -531,11 +582,15 @@ function Scene({
           </mesh>
           <mesh position={[2.6, 0.6, -0.45]}>
             <boxGeometry args={[0.05, 4.6, 0.85]} />
-            <meshStandardMaterial color="#3D5A86" roughness={0.15} metalness={0.3} transparent opacity={0.32} />
+            <meshStandardMaterial color="#22344E" roughness={0.15} metalness={0.3} transparent opacity={0.22} />
           </mesh>
           <mesh position={[2.42, 0.3, 0.2]}>
-            <boxGeometry args={[0.035, 6.9, 0.035]} />
-            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+            <boxGeometry args={[0.05, 6.9, 0.05]} />
+            <meshStandardMaterial color={SILVER} roughness={0.25} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.5} />
+          </mesh>
+          <mesh position={[2.78, 0.3, 0.2]}>
+            <boxGeometry args={[0.04, 6.9, 0.04]} />
+            <meshStandardMaterial color={STEEL} roughness={0.3} metalness={0.9} emissive="#1B2637" emissiveIntensity={0.6} />
           </mesh>
           <mesh position={[2.41, 0.3, 0.21]} visible={tier === 4}>
             <boxGeometry args={[0.035, 6.7, 0.035]} />
@@ -548,6 +603,10 @@ function Scene({
           <mesh position={[0, 3.5, 0]} castShadow>
             <boxGeometry args={[5.7, 0.38, 0.44]} />
             <FrameMat tier={tier} />
+          </mesh>
+          <mesh position={[0, 3.7, 0.2]}>
+            <boxGeometry args={[5.7, 0.045, 0.045]} />
+            <meshStandardMaterial color={SILVER} roughness={0.25} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.5} />
           </mesh>
           <mesh position={[0, 2.92, -0.1]} rotation-z={Math.PI / 2} castShadow>
             <cylinderGeometry args={[0.3, 0.3, 5.2, 28]} />
@@ -585,8 +644,8 @@ function Scene({
         {/* warp threads */}
         <group ref={warpG}>
           <instancedMesh ref={warpRef} args={[undefined, undefined, warpCount]}>
-            <boxGeometry args={[0.017, 4.3, 0.017]} />
-            <meshStandardMaterial roughness={0.55} metalness={0.35} />
+            <boxGeometry args={[0.0075, 4.3, 0.0075]} />
+            <meshStandardMaterial roughness={0.85} metalness={0.0} />
           </instancedMesh>
         </group>
 
@@ -596,11 +655,21 @@ function Scene({
             <cylinderGeometry args={[0.02, 0.02, 2.25, 10]} />
             <meshBasicMaterial color={THREAD} />
           </mesh>
-          <sprite position={[0, 2.78, 0.34]} scale={[0.7, 2.3, 1]}>
+          {/* pulley on the beam + guide eyelet on the reed: the thread
+              visibly runs card -> pulley -> eyelet -> shuttle spool */}
+          <mesh position={[0, 3.62, 0.34]}>
+            <torusGeometry args={[0.11, 0.028, 8, 20]} />
+            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+          </mesh>
+          <mesh position={[0, 1.98, 0.34]}>
+            <torusGeometry args={[0.06, 0.018, 8, 16]} />
+            <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+          </mesh>
+          <sprite position={[0, 2.78, 0.34]} scale={[0.38, 2.3, 1]}>
             <spriteMaterial
               map={glow}
               transparent
-              opacity={0.16}
+              opacity={0.07}
               depthWrite={false}
               blending={THREE.AdditiveBlending}
             />
@@ -620,6 +689,19 @@ function Scene({
               transparent
             />
           </mesh>
+          {/* nine band numbers woven into the left selvedge, finale only */}
+          {bandNums.map((tex, i) => (
+            <mesh key={i} position={[-1.98, -2.45 + (i + 0.5) * (4.9 / 9), 0.58]}>
+              <planeGeometry args={[0.42, 0.21]} />
+              <meshBasicMaterial
+                ref={(m) => { bandNumMats.current[i] = m; }}
+                map={tex}
+                transparent
+                opacity={0}
+                depthWrite={false}
+              />
+            </mesh>
+          ))}
           {/* finale label glow at the cloth corner */}
           <sprite ref={labelGlow} position={[1.85, -2.05, 0.25]} scale={[2.6, 1.5, 1]}>
             <spriteMaterial
@@ -633,10 +715,10 @@ function Scene({
         </group>
 
         {/* shuttle */}
-        <group ref={shuttle} position={[0, 1.66, 0.48]} scale={1.62}>
+        <group ref={shuttle} position={[0, 1.66, 0.48]} scale={1.45}>
           <mesh rotation-z={Math.PI / 2} scale={[1, 1, 0.52]} castShadow>
             <capsuleGeometry args={[0.14, 0.95, 6, 16]} />
-            <meshStandardMaterial color="#2A3C57" roughness={0.30} metalness={0.85} />
+            <meshStandardMaterial color="#232F42" roughness={0.42} metalness={0.72} />
           </mesh>
           <mesh position={[0.7, 0, 0]} rotation-z={-Math.PI / 2}>
             <coneGeometry args={[0.085, 0.36, 14]} />
@@ -656,8 +738,8 @@ function Scene({
             <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
           </mesh>
           <mesh position={[0, -0.01, 0.07]} rotation-z={Math.PI / 2}>
-            <cylinderGeometry args={[0.062, 0.062, 0.5, 14]} />
-            <meshStandardMaterial color={THREAD} roughness={0.55} metalness={0.1} />
+            <cylinderGeometry args={[0.042, 0.042, 0.34, 14]} />
+            <meshStandardMaterial color="#1D5FC4" roughness={0.75} metalness={0.0} />
           </mesh>
         </group>
 
@@ -694,24 +776,46 @@ function Scene({
         </group>
 
         {/* chained pattern cards, right side */}
-        <group position={[3.02, 0.85, 0.3]} rotation-y={-0.2} scale={0.9}>
-          {/* bracket arm + chain: cards hang from the frame, never float */}
-          <mesh position={[-0.62, 2.28, 0]} rotation-z={Math.PI / 2}>
-            <cylinderGeometry args={[0.045, 0.045, 1.5, 10]} />
-            <FrameMat tier={tier} />
-          </mesh>
-          <mesh position={[-0.56, 0.75, 0.1]}>
-            <cylinderGeometry args={[0.04, 0.04, 3.3, 8]} />
-            <FrameMat tier={tier} />
-          </mesh>
-          {[0.7, -0.7].map((y) => (
-            <mesh key={`hinge-${y}`} position={[-0.58, y, 0]} rotation-z={Math.PI / 2}>
-              <cylinderGeometry args={[0.035, 0.035, 0.28, 8]} />
-              <meshStandardMaterial color={SILVER} roughness={0.35} metalness={0.9} />
+        <group position={[2.98, 0.85, 0.3]} rotation-y={-0.3} scale={0.86}>
+          {/* cards ride a steel rail bolted to the right column:
+              top + bottom arms, vertical rail in front of the card
+              edges, hinge knuckles per card — never floating dominoes */}
+          {[2.15, -2.15].map((y) => (
+            <mesh key={`arm-${y}`} position={[-0.72, y, 0]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.055, 0.055, 1.7, 10]} />
+              <FrameMat tier={tier} />
             </mesh>
+          ))}
+          <mesh position={[-0.64, 0, 0.09]}>
+            <boxGeometry args={[0.09, 4.5, 0.09]} />
+            <FrameMat tier={tier} />
+          </mesh>
+          <mesh position={[-0.64, 0, 0.145]}>
+            <boxGeometry args={[0.03, 4.5, 0.03]} />
+            <meshStandardMaterial color={SILVER} roughness={0.25} metalness={0.9} emissive="#2A3648" emissiveIntensity={0.5} />
+          </mesh>
+          {[1.4, 0, -1.4].map((y) => (
+            <group key={`hinge-${y}`}>
+              <mesh position={[-0.64, y + 0.45, 0.09]}>
+                <cylinderGeometry args={[0.075, 0.075, 0.3, 10]} />
+                <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+              </mesh>
+              <mesh position={[-0.64, y - 0.45, 0.09]}>
+                <cylinderGeometry args={[0.075, 0.075, 0.3, 10]} />
+                <meshStandardMaterial color={SILVER} roughness={0.3} metalness={0.9} />
+              </mesh>
+              <mesh position={[-0.45, y, 0.06]} rotation-z={Math.PI / 2}>
+                <cylinderGeometry args={[0.04, 0.04, 0.42, 8]} />
+                <FrameMat tier={tier} />
+              </mesh>
+            </group>
           ))}
           {[1.4, 0, -1.4].map((y, ci) => (
             <group key={ci} position={[0, y, 0]}>
+              <mesh position={[0, 0, -0.035]}>
+                <boxGeometry args={[1.23, 1.43, 0.04]} />
+                <FrameMat tier={tier} />
+              </mesh>
               <mesh>
                 <boxGeometry args={[1.15, 1.35, 0.05]} />
                 <BoneMat tier={tier} />

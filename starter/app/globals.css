@@ -1076,3 +1076,157 @@ section, footer { position: relative; z-index: 2; }
   .weave-chip { width: 15px; height: 15px; }
   .finale-copy { background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 93%, rgba(7,11,18,0) 100%); }
 }
+
+/* ---------- round 4 (audit 7,77): gradient never touches the cloth ----------
+   Copy columns end before the loom's zone; the feather falls in the
+   dark gap between text and cloth, so no grey stain rides the weave. */
+.hero-copy {
+  max-width: 622px;
+  padding: 42px 76px 40px 44px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 70%, rgba(7,11,18,0.35) 92%, rgba(7,11,18,0) 100%);
+}
+.station-copy {
+  width: min(604px, 100%);
+  padding: 36px 92px 34px 36px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.97) 72%, rgba(7,11,18,0.4) 93%, rgba(7,11,18,0) 100%);
+}
+.station--right .station-copy {
+  padding: 36px 36px 34px 92px;
+  background: linear-gradient(270deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.97) 72%, rgba(7,11,18,0.4) 93%, rgba(7,11,18,0) 100%);
+}
+.finale-copy {
+  max-width: 634px;
+  padding: 38px 76px 40px 44px;
+  background: linear-gradient(90deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 70%, rgba(7,11,18,0.35) 92%, rgba(7,11,18,0) 100%);
+}
+.finale-skills { font-size: 12.5px; gap: 8px 20px; }
+.station-ghost { -webkit-text-stroke-color: rgba(154, 167, 184, 0.22); }
+.choice { white-space: nowrap; }
+
+/* mid widths: panel yields, loom keeps its air */
+@media (max-width: 1180px) and (min-width: 721px) {
+  .hero-copy, .finale-copy { max-width: 540px; padding-right: 56px; }
+  .station-copy { width: min(520px, 100%); padding-right: 64px; }
+  .station--right .station-copy { padding-left: 64px; padding-right: 36px; }
+  .finale h2 { font-size: clamp(3rem, 6.4vw, 5rem); }
+  .finale-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero h1 { font-size: clamp(2.8rem, 6vw, 4.6rem); }
+}
+
+@media (max-width: 720px) {
+  /* wordmark stays; GitHub lives in the footer on phones */
+  .wordmark { font-size: 13.5px; gap: 8px; }
+  .wordmark svg { width: 24px; height: 24px; }
+  .top-btn--gh { display: none; }
+  .top-btn { padding: 8px 10px; font-size: 13px; }
+  /* rail touch targets >= 39x48 */
+  .rail-btn { width: 39px; height: 48px; }
+  .rail { padding: 2px 5px; }
+  /* tier notes survive on mobile, small and right-aligned */
+  .tier { grid-template-columns: 24px 36px 1fr auto; gap: 9px; }
+  .tier-note { display: block; font-size: 11px; line-height: 1.3; text-align: right; max-width: 96px; color: #46566e; }
+  .tier-name { font-size: 14.5px; }
+  /* finale: copy compressed to the top ~58%, cut cloth owns the stage */
+  .finale { padding: 76px 20px 84px; }
+  .finale-copy { padding: 14px 18px 30px; }
+  .finale-copy > svg { width: 30px; height: 30px; }
+  .finale h2 { font-size: clamp(2.4rem, 11.5vw, 3.1rem); margin: 10px 0 10px; }
+  .finale p { font-size: 0.92rem; line-height: 1.5; margin-bottom: 13px; }
+  .finale-skills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 10px; gap: 5px 10px; margin-bottom: 14px; padding-top: 10px;
+  }
+  .finale-skills span { margin-right: 4px; }
+  .repo { margin-top: 14px; }
+  /* gl0 mobile: only 01/05/09 band numbers, big enough to read */
+  .elevation .band-num { display: none; }
+  .elevation .band-num--major { display: block; font-size: 22px; }
+}
+
+/* round 4b: iteration from real renders — mobile sheet re-asserted
+   after the desktop copy rules, label code can never run under Copy */
+.label--large code { font-size: 0.95rem; }
+.finale p { max-width: 100%; }
+.finale-skills { font-size: 11.5px; }
+@media (max-width: 720px) {
+  .top { gap: 8px; padding: 12px 14px 22px; }
+  .wordmark { font-size: 12px; }
+  .motion-dot { display: none; }
+  .top-btn { padding: 8px 9px; white-space: nowrap; }
+  .hero-copy {
+    max-width: 100%;
+    padding: 16px 20px 40px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.94) 72%, rgba(7,11,18,0) 100%);
+  }
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    width: 100%;
+    max-height: 70svh;
+    padding: 16px 20px 18px;
+    background: var(--bone);
+    border: 0;
+    border-top: 3px solid var(--thread);
+  }
+  .finale-copy {
+    max-width: 100%;
+    padding: 14px 18px 30px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 93%, rgba(7,11,18,0) 100%);
+  }
+  .finale-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 11px; }
+  .label code, .label--large code { font-size: 12px; }
+  .tier-note { width: 92px; flex: none; }
+  .tier-name { white-space: nowrap; font-size: 14px; }
+}
+
+/* round 4c: station panels end before the cloth on both sides;
+   header feather shortened so it never stains the pattern card */
+.top {
+  background: linear-gradient(180deg, rgba(7,11,18,0.97) 62%, rgba(7,11,18,0));
+  padding-bottom: 20px;
+}
+.station-copy { width: min(562px, 100%); padding-right: 74px; }
+.station--right .station-copy { width: min(548px, 100%); padding-left: 70px; }
+@media (max-width: 1180px) and (min-width: 721px) {
+  .finale-copy { max-width: 502px; }
+  .label--large { gap: 14px; padding: 16px; }
+  .label--large > svg { display: none; }
+  .label--large code { font-size: 0.8rem; }
+}
+@media (max-width: 720px) {
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    width: 100%; padding: 16px 20px 18px;
+  }
+  .top { padding-bottom: 20px; }
+}
+
+/* round 4d */
+.station-copy {
+  background: linear-gradient(90deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.97) 82%, rgba(7,11,18,0.35) 96%, rgba(7,11,18,0) 100%);
+}
+.station--right .station-copy {
+  background: linear-gradient(270deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.97) 82%, rgba(7,11,18,0.35) 96%, rgba(7,11,18,0) 100%);
+}
+@media (max-width: 1180px) and (min-width: 721px) {
+  .label--large > svg { display: none !important; }
+  .label--large code { font-size: 11.5px; }
+}
+@media (max-width: 720px) {
+  .station-copy, .station--right .station-copy, .gl0 .station--right .station-copy {
+    background: var(--bone);
+  }
+  .finale-copy {
+    padding-bottom: 20px;
+    background: linear-gradient(180deg, rgba(7,11,18,0.97) 0%, rgba(7,11,18,0.95) 88%, rgba(7,11,18,0) 100%);
+  }
+}
+
+/* round 4e: right-side panel sits clear of the cloth entirely */
+.station--right { padding-right: clamp(84px, 7vw, 104px); }
+.station--right .station-copy { width: min(522px, 100%); }
+@media (max-width: 720px) {
+  .station--right { padding-right: 0; }
+  .station--right .station-copy { width: 100%; }
+}
+
+/* round 4f: rail label on hover/focus only, never over panel text */
+.rail-btn.on .rail-num { opacity: 0; }
+.rail-btn:hover .rail-num, .rail-btn:focus-visible .rail-num { opacity: 1; }

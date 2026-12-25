@@ -68,7 +68,7 @@ const TIERS: { label: string; name: string; note: string }[] = [
   { label: "T4", name: "Obsidian", note: "blue seams lit" },
 ];
 
-const PATTERNS = ["Plain weave", "Twill", "Satin"] as const;
+const PATTERNS = ["Plain", "Twill", "Satin"] as const;
 
 function InstallLabel({ large = false }: { large?: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -112,7 +112,7 @@ export default function Page() {
   const [gl, setGl] = useState<boolean | null>(null);
   const [loomReady, setLoomReady] = useState(false);
   const [readout, setReadout] = useState({ fps: 0, dpr: 1, software: false });
-  const [shipDone, setShipDone] = useState<boolean[]>([true, false, false, false]);
+  const [shipDone, setShipDone] = useState<boolean[]>([false, false, false, false]);
 
   const journey = useRef(newJourney());
   const sections = useRef<(HTMLElement | null)[]>([]);
@@ -260,7 +260,7 @@ export default function Page() {
             </div>
             <p className="demo-note">
               {gl === false
-                ? "3D is off, so the elevation keeps its hatching. The decision still reads."
+                ? "Weave locked in elevation — the drawing keeps its hatching. The decision still reads."
                 : `Pattern locked: ${PATTERNS[pattern].toLowerCase()}. One weave decision, carried by every band.`}
             </p>
           </div>
@@ -317,7 +317,7 @@ export default function Page() {
               disabled={gl === false}
               onClick={() => setShader(!shader)}
             >
-              {shader ? "Shader off" : "Run the shader"}
+              {shader ? "Shader: on — tap to turn off" : "Shader: off — tap to run"}
             </button>
             <p className="demo-note">
               {gl === false
@@ -454,6 +454,10 @@ export default function Page() {
                 <span>{step}</span>
               </label>
             ))}
+            <p className="demo-note">
+              Tap each hole to check it off — deploy, screenshot, fix,
+              redeploy. The loop is the checklist.
+            </p>
           </div>
         );
     }

@@ -49,6 +49,7 @@ const shots = [
   { name: "desktop-1440-station04.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 4 },
   { name: "desktop-1440-station09.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 9 },
   { name: "desktop-1440-finale.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 10 },
+  { name: "desktop-1024-finale.png", width: 1024, height: 768, url: `${BASE}/?gl=1`, at: 10 },
   { name: "mobile-375-hero.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 0 },
   { name: "mobile-375-station01.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 1 },
   { name: "mobile-375-station05.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 5 },
