@@ -11,7 +11,7 @@
 
 // Segment centres along the tail arc, viewBox 800×560, ground at y=452.
 const SEGMENTS = [
-  { x: 98, y: 368, rx: 45, ry: 63, rot: -12 },
+  { x: 102, y: 348, rx: 44, ry: 54, rot: -12 },
   { x: 132, y: 276, rx: 44, ry: 66, rot: -24 },
   { x: 198, y: 186, rx: 38, ry: 60, rot: -38 },
   { x: 294, y: 124, rx: 33, ry: 55, rot: -54 },
@@ -63,7 +63,7 @@ export default function Fallback2D({
 
       {/* spine centreline, dash-dot */}
       <path
-        d="M96 452 C84 348 124 232 222 160 C332 86 500 72 596 132 C674 184 722 282 734 380"
+        d="M102 348 C100 268 140 206 222 160 C332 86 500 72 596 132 C674 184 722 282 734 380"
         className="fb-spine"
       />
 
@@ -74,7 +74,7 @@ export default function Fallback2D({
           <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}>
             {/* dorsal blade */}
             <path
-              d={`M${s.rx * 0.5},${-s.ry * 0.7} Q${s.rx * 1.5},${-s.ry * 0.42} ${s.rx * 1.82},${-s.ry * 0.05} Q${s.rx * 1.1},${s.ry * 0.12} ${s.rx * 0.72},${s.ry * 0.34} Q${s.rx * 0.55},${-s.ry * 0.1} ${s.rx * 0.5},${-s.ry * 0.7} Z`}
+              d={(() => { const f = i === 0 ? 0.42 : 1; return `M${s.rx * 0.5},${-s.ry * 0.7} Q${s.rx * (0.5 + f)},${-s.ry * 0.42} ${s.rx * (0.5 + 1.32 * f)},${-s.ry * 0.05} Q${s.rx * (0.5 + 0.6 * f)},${s.ry * 0.12} ${s.rx * 0.72},${s.ry * 0.34} Q${s.rx * 0.55},${-s.ry * 0.1} ${s.rx * 0.5},${-s.ry * 0.7} Z`; })()}
               className={on ? "fb-fin fb-fin--on" : "fb-fin"}
             />
             <polygon points={shield(s.rx, s.ry)} className={on ? "fb-seg fb-seg--on" : "fb-seg"} />
@@ -113,8 +113,8 @@ export default function Fallback2D({
         const my = (s.y + n.y) / 2;
         return (
           <g key={`joint-${i}`}>
-            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.52} className="fb-joint" />
-            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.34} className="fb-joint" />
+            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.38} className="fb-joint" />
+            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.22} className="fb-joint" />
           </g>
         );
       })}
@@ -130,10 +130,10 @@ export default function Fallback2D({
 
       {/* footing: one clean stepped plinth — slab, pedestal, anchor
           bolts. No stacked construction lines at the base. */}
-      <rect x="34" y="436" width="128" height="16" className="fb-base" />
-      <polygon points="68,436 128,436 116,400 80,400" className="fb-seg" />
-      <line x1="80" y1="400" x2="116" y2="400" className="fb-seam" />
-      {[54, 142].map((x) => (
+      <rect x="42" y="436" width="120" height="16" className="fb-base" />
+      <polygon points="72,436 132,436 122,406 82,406" className="fb-seg" />
+      <line x1="82" y1="406" x2="122" y2="406" className="fb-seam" />
+      {[58, 146].map((x) => (
         <circle key={x} cx={x} cy="444" r="3.2" className="fb-rivet" />
       ))}
 

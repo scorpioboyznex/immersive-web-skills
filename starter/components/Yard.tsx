@@ -244,6 +244,61 @@ function streakTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+/** Lit-window glass with interior depth: warm gradient, blind slats,
+ *  a dark interior silhouette, vignette — never a flat cream sticker. */
+function windowTexture(lit: boolean, seed = 0) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 288;
+  const g = c.getContext("2d")!;
+  if (lit) {
+    const grad = g.createLinearGradient(0, 0, 0, 288);
+    grad.addColorStop(0, "#f3d3a4");
+    grad.addColorStop(0.45, "#ffcf97");
+    grad.addColorStop(1, "#df9c5f");
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 288);
+    // Interior glow pool, off-centre per window.
+    const gx = 84 + seed * 44, gy = 150 + (seed % 2) * 40;
+    const pool = g.createRadialGradient(gx, gy, 4, gx, gy, 150);
+    pool.addColorStop(0, "rgba(255,244,214,0.95)");
+    pool.addColorStop(1, "rgba(255,244,214,0)");
+    g.fillStyle = pool; g.fillRect(0, 0, 256, 288);
+    // Blind slats across the top third, shadowed.
+    for (let y = 8; y < 96; y += 13) {
+      g.fillStyle = "rgba(112,72,38,0.4)"; g.fillRect(0, y, 256, 5);
+      g.fillStyle = "rgba(255,240,210,0.35)"; g.fillRect(0, y + 5, 256, 2.5);
+    }
+    // Interior silhouettes: shelving / cabinet masses against the light.
+    g.fillStyle = "rgba(84,52,30,0.5)";
+    g.fillRect(14 + seed * 18, 196, 88, 92);
+    g.fillRect(168 - seed * 12, 226, 74, 62);
+    g.fillStyle = "rgba(84,52,30,0.32)";
+    g.fillRect(30 + seed * 18, 172, 54, 24);
+  } else {
+    const grad = g.createLinearGradient(0, 0, 0, 288);
+    grad.addColorStop(0, "#41536c");
+    grad.addColorStop(0.5, "#24344a");
+    grad.addColorStop(1, "#141f30");
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 288);
+    // Sky reflection sheen, diagonal.
+    g.fillStyle = "rgba(198,216,238,0.16)";
+    g.beginPath();
+    g.moveTo(30, 288); g.lineTo(150, 0); g.lineTo(210, 0); g.lineTo(90, 288);
+    g.closePath(); g.fill();
+    for (let y = 8; y < 96; y += 13) {
+      g.fillStyle = "rgba(10,16,28,0.45)"; g.fillRect(0, y, 256, 5);
+    }
+  }
+  // Edge vignette: the reveal shadow inside the frame.
+  const vig = g.createRadialGradient(128, 144, 70, 128, 144, 220);
+  vig.addColorStop(0, "rgba(20,14,8,0)");
+  vig.addColorStop(1, "rgba(20,14,8,0.42)");
+  g.fillStyle = vig; g.fillRect(0, 0, 256, 288);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 /** Hangar skin: panel seams, window strip, grime at the foot. */
 function hangarTexture() {
   return canvasTexture(512, (g) => {
@@ -313,24 +368,43 @@ function glowTexture() {
  *  gently crowned, shoulders rolled, ventral keel tucked. Smooth-shaded
  *  indexed sweep, so light travels across the plate instead of stopping
  *  at flat facets. */
-const SECTION: [number, number][] = Array.from({ length: 30 }, (_, i) => {
-  const a = (i / 30) * Math.PI * 2;
-  const cx = Math.cos(a);
-  const sz = Math.sin(a);
-  const px = Math.sign(cx) * Math.pow(Math.abs(cx), 0.62);
-  const pz = Math.sign(sz) * Math.pow(Math.abs(sz), 0.78);
-  // Dorsal (+x) crowned flat-ish, ventral (-x) pulled to a keel.
-  const x = px > 0 ? px * 0.9 : px * 1.02;
-  const z = pz * (px < -0.55 ? 0.72 : 0.97);
-  return [x, z] as [number, number];
-});
+/** Per-module body profile (round 6): width, dorsal flatness, keel
+ *  depth, slab-vs-round exponent and flank asymmetry all differ, so
+ *  the nine bodies are nine shapes — not one barrel with nine plates. */
+interface Prof { z: number; dorsal: number; keel: number; exp: number; asym: number }
+const PROFS: Prof[] = [
+  { z: 1.14, dorsal: 0.8, keel: 0.92, exp: 0.5, asym: 0.03 },   // wide flat deck, slab sides
+  { z: 0.86, dorsal: 0.98, keel: 1.14, exp: 0.72, asym: -0.04 }, // tall narrow, deep keel
+  { z: 1.06, dorsal: 0.76, keel: 1.0, exp: 0.46, asym: 0.06 },  // widest flat top
+  { z: 0.92, dorsal: 0.88, keel: 1.18, exp: 0.6, asym: -0.07 }, // keel-heavy, lopsided
+  { z: 1.0, dorsal: 0.92, keel: 1.02, exp: 0.85, asym: 0 },     // roundest — the one barrel
+  { z: 0.9, dorsal: 0.8, keel: 0.94, exp: 0.42, asym: 0.05 },   // slab wedge
+  { z: 1.08, dorsal: 0.84, keel: 1.06, exp: 0.55, asym: -0.03 },// broad, front-heavy
+  { z: 0.82, dorsal: 0.94, keel: 1.1, exp: 0.68, asym: 0.04 },  // narrow dart
+  { z: 1.1, dorsal: 0.82, keel: 0.96, exp: 0.5, asym: -0.05 },  // chunky cap before the sting
+];
+const DEFAULT_PROF: Prof = { z: 0.97, dorsal: 0.9, keel: 1.02, exp: 0.62, asym: 0 };
+function sectionOf(prof: Prof): [number, number][] {
+  return Array.from({ length: 30 }, (_, i) => {
+    const a = (i / 30) * Math.PI * 2;
+    const cx = Math.cos(a);
+    const sz = Math.sin(a);
+    const px = Math.sign(cx) * Math.pow(Math.abs(cx), prof.exp);
+    const pz = Math.sign(sz) * Math.pow(Math.abs(sz), prof.exp + 0.16);
+    const x = px > 0 ? px * prof.dorsal : px * prof.keel;
+    const z = pz * (px < -0.55 ? 0.72 : prof.z) * (pz > 0 ? 1 + prof.asym : 1 - prof.asym);
+    return [x, z] as [number, number];
+  });
+}
 
 function sweepGeometry(
   r: number,
   stations: { y: number; s: number }[],
   capStart = true,
   capEnd = true,
+  prof: Prof = DEFAULT_PROF,
 ) {
+  const SECTION = sectionOf(prof);
   const n = SECTION.length;
   const pos: number[] = [];
   const uv: number[] = [];
@@ -374,31 +448,40 @@ function sweepGeometry(
 }
 
 /** Main armour shell: rear bevel, full plate, shingle lip over the joint. */
-function armourGeometry(r: number, len: number) {
-  // Dark core under the shingles: bevelled in, full, bevelled out.
-  return sweepGeometry(r, [
-    { y: -0.62 * len, s: 0.6 },
-    { y: -0.54 * len, s: 0.86 },
-    { y: -0.44 * len, s: 0.95 },
-    { y: 0.3 * len, s: 0.93 },
-    { y: 0.48 * len, s: 0.82 },
-    { y: 0.62 * len, s: 0.56 },
-  ]);
+/** Longitudinal body templates: stepped, conical, bulged, shouldered,
+ *  wedged — the silhouette along the spine differs per module too. */
+const BODY_TEMPLATES: number[][] = [
+  [0.62, 0.9, 1.0, 0.98, 0.9, 0.66],
+  [0.7, 0.92, 1.0, 0.82, 0.66, 0.45],
+  [0.58, 0.84, 0.96, 1.02, 0.8, 0.55],
+  [0.66, 0.98, 1.02, 0.9, 0.74, 0.52],
+  [0.6, 0.86, 0.97, 0.97, 0.82, 0.56],
+  [0.52, 0.8, 0.94, 0.86, 0.7, 0.48],
+  [0.56, 0.82, 0.93, 1.0, 0.88, 0.6],
+  [0.5, 0.76, 0.9, 0.84, 0.68, 0.44],
+  [0.68, 0.94, 1.0, 0.94, 0.8, 0.6],
+];
+function armourGeometry(r: number, len: number, prof: Prof = DEFAULT_PROF, tpl?: number[]) {
+  const s = tpl ?? [0.6, 0.86, 0.95, 0.93, 0.82, 0.56];
+  const yf = [-0.62, -0.54, -0.44, 0.3, 0.48, 0.62];
+  return sweepGeometry(r, yf.map((y, k) => ({ y: y * len, s: s[k] })), true, true, prof);
 }
 
 /** One overlapping armour shingle: raised rear lip with a machined
  *  chamfer, crowned body, front edge tucked under the next plate.
  *  Three per segment, each overlapping the one ahead of it. */
-function shingleGeometry(r: number, len: number, lift = 1) {
+function shingleGeometry(r: number, len: number, lift = 1, prof: Prof = DEFAULT_PROF, lip = 0.6) {
+  // Rear lip height is authored per module: proud machined step on some,
+  // near-flush on others.
   return sweepGeometry(r, [
     { y: -0.5 * len, s: 0.99 * lift },
-    { y: -0.46 * len, s: 1.07 * lift },
-    { y: -0.38 * len, s: 1.085 * lift },
-    { y: -0.3 * len, s: 1.045 * lift },
+    { y: -0.46 * len, s: (1.0 + lip * 0.075) * lift },
+    { y: -0.38 * len, s: (1.01 + lip * 0.08) * lift },
+    { y: -0.3 * len, s: (1.02 + lip * 0.028) * lift },
     { y: 0.18 * len, s: 1.005 * lift },
     { y: 0.4 * len, s: 0.97 * lift },
     { y: 0.5 * len, s: 0.94 * lift },
-  ], false, false);
+  ], false, false, prof);
 }
 
 /** Curved armour patch: a partial shell whose edges sink INTO the
@@ -406,16 +489,17 @@ function shingleGeometry(r: number, len: number, lift = 1) {
  *  block bolted onto it. Centre angle / arc / length differ per segment,
  *  which is what breaks the nine-copies read. Local: a=0 dorsal (+x),
  *  a=-PI/2 is the camera flank (-z local = +z world). */
-function sectionPoint(a: number): [number, number] {
+function sectionPoint(a: number, prof: Prof = DEFAULT_PROF): [number, number] {
   const cx = Math.cos(a), sz = Math.sin(a);
-  const px = Math.sign(cx) * Math.pow(Math.abs(cx), 0.62);
-  const pz = Math.sign(sz) * Math.pow(Math.abs(sz), 0.78);
-  const x = px > 0 ? px * 0.9 : px * 1.02;
-  const z = pz * (px < -0.55 ? 0.72 : 0.97);
+  const px = Math.sign(cx) * Math.pow(Math.abs(cx), prof.exp);
+  const pz = Math.sign(sz) * Math.pow(Math.abs(sz), prof.exp + 0.16);
+  const x = px > 0 ? px * prof.dorsal : px * prof.keel;
+  const z = pz * (px < -0.55 ? 0.72 : prof.z) * (pz > 0 ? 1 + prof.asym : 1 - prof.asym);
   return [x, z];
 }
 function patchGeometry(
   r: number, len: number, centre: number, arc: number, lift = 1.045,
+  prof: Prof = DEFAULT_PROF,
 ) {
   const cols = 16;
   const rows: { y: number; s: number }[] = [
@@ -428,7 +512,7 @@ function patchGeometry(
     for (let i = 0; i <= cols; i++) {
       const t = i / cols;
       const a = centre + (t - 0.5) * arc;
-      const [x, z] = sectionPoint(a);
+      const [x, z] = sectionPoint(a, prof);
       // Edges sink below the shingle skin: plate merges, no step/handle.
       const sink = 1 - 0.055 * Math.pow(Math.abs(2 * t - 1), 3);
       const sc = r * lift * row.s * sink;
@@ -494,14 +578,29 @@ function telsonGeometry() {
   return geo;
 }
 
+/** Light edge of the sting: a hairline tube riding each silhouette
+ *  edge of the blade — the blade stays dark steel, only its edges
+ *  carry the blue (round 6: no saturated plastic climax). */
+function telsonEdgeGeometry(sideSign: 1 | -1) {
+  const spine: [number, number][] = [
+    [0, -0.1], [0.03, 0.42], [-0.05, 0.95], [-0.01, 1.38], [0.07, 1.74],
+  ];
+  const curve = new THREE.CatmullRomCurve3(spine.map(([x, y], k) => {
+    const t = k / (spine.length - 1);
+    const rad = 0.3 * Math.pow(1 - t, 0.62) + 0.004;
+    return new THREE.Vector3(x + sideSign * rad * 0.94, y, 0);
+  }));
+  return new THREE.TubeGeometry(curve, 36, sideSign > 0 ? 0.016 : 0.011, 6, false);
+}
+
 /** Short angular band — collar at the rear, emissive seam line. */
-function bandGeometry(r: number, len: number, scale: number) {
+function bandGeometry(r: number, len: number, scale: number, prof: Prof = DEFAULT_PROF) {
   return sweepGeometry(r, [
     { y: -len / 2, s: scale * 0.94 },
     { y: -len * 0.32, s: scale },
     { y: len * 0.32, s: scale },
     { y: len / 2, s: scale * 0.94 },
-  ], false, false);
+  ], false, false, prof);
 }
 
 /** Tapered plate prism (dorsal deck plate, cheek plates, telson blade). */
@@ -578,6 +677,7 @@ interface Segment {
     centre: number; arc: number; len: number }[];
   fins: { geo: THREE.BufferGeometry; y: number; z: number }[];
   grooves: number[];
+  prof: Prof;
   shingleGeos: THREE.BufferGeometry[];
   shingleY: number[];
 }
@@ -610,15 +710,26 @@ function useTailGeometry() {
       const m = new THREE.Matrix4().makeBasis(n, tangent, b);
       return { n, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
     };
-    const radiusAt = (i: number) => 1.2 * Math.pow(0.33, i / 8);
+    // Authored radius steps: the taper is not a smooth cone — modules
+    // swell and pinch against their neighbours.
+    const R_MULT = [1.03, 1.0, 1.02, 0.97, 1.0, 0.95, 1.03, 0.94, 1.06];
+    const L_MULT = [1.02, 1.08, 0.98, 1.1, 1.0, 1.06, 0.96, 1.04, 0.98];
+    const LIP = [1.0, 0.25, 0.8, 1.0, 0.45, 0.9, 0.2, 0.65, 1.0];
+    const ROLL = [-0.05, 0.04, -0.03, 0.06, -0.04, 0.03, -0.06, 0.05, -0.02];
+    const radiusAt = (i: number) => 1.2 * Math.pow(0.33, i / 8) * R_MULT[i];
     const segments: Segment[] = Array.from({ length: 9 }, (_, i) => {
       const t = (i + 0.5) / 9;
       const pos = curve.getPointAt(t);
       const tangent = curve.getTangentAt(t).normalize();
-      const { n, quat } = basis(tangent);
+      const { n, quat: baseQuat } = basis(tangent);
+      // Authored roll around the spine: decks never line up in a row.
+      const quat = baseQuat.clone().multiply(
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ROLL[i]),
+      );
+      const prof = PROFS[i];
       const r = radiusAt(i);
       // Shells overlap the joints: no daylight between segments, ever.
-      const len = (length / 9) * 1.04;
+      const len = (length / 9) * 1.04 * L_MULT[i];
       // Every module is authored differently: shingle lengths, deck and
       // cheek proportions, fin height all vary by segment so the eye
       // never reads nine copies of one part.
@@ -626,7 +737,7 @@ function useTailGeometry() {
       // count/lift and groove rhythm all differ, so no two of the nine
       // read as copies at close range (round-5 fix 1).
       const v = [
-        { sh: [0.56, 0.42], lift: [1.0, 0.99], fin: [{ t: 0.55, y: -0.05, z: 0 }],
+        { sh: [0.56, 0.62], shy: [-0.26, 0.3], lift: [1.0, 0.99], fin: [{ t: 0.55, y: -0.05, z: 0 }],
           patch: [{ c: -1.25, a: 1.5, l: 0.62, y: -0.08, d: true }, { c: 0.35, a: 1.1, l: 0.5, y: 0.16, d: false }],
           grooves: [-0.28] },
         { sh: [0.4, 0.5, 0.38], lift: [1.01, 0.995, 1.0], fin: [{ t: 1.15, y: 0.02, z: 0 }],
@@ -656,16 +767,17 @@ function useTailGeometry() {
           patch: [{ c: -1.15, a: 1.4, l: 0.58, y: -0.1, d: false }],
           grooves: [0.1] },
       ][i];
-      const shY = v.sh.length === 2 ? [-0.26, 0.24] : [-0.36, -0.02, 0.3];
+      const shY = (v as { shy?: number[] }).shy ?? (v.sh.length === 2 ? [-0.26, 0.24] : [-0.36, -0.02, 0.3]);
       return {
         pos, quat, normal: n, tangent, r, len,
-        geo: armourGeometry(r, len),
-        collarGeo: bandGeometry(r, len * 0.13, 1.045),
-        seamGeo: bandGeometry(r, len * 0.022, 0.985),
-        shingleGeos: v.sh.map((f, k) => shingleGeometry(r, len * f, v.lift[k])),
+        prof,
+        geo: armourGeometry(r, len, prof, BODY_TEMPLATES[i]),
+        collarGeo: bandGeometry(r, len * 0.13, 1.045, prof),
+        seamGeo: bandGeometry(r, len * 0.022, 0.985, prof),
+        shingleGeos: v.sh.map((f, k) => shingleGeometry(r, len * f, v.lift[k], prof, LIP[i])),
         shingleY: shY.map((f) => len * (f + ((i * 5) % 3 - 1) * 0.02)),
         patches: v.patch.map((pt) => ({
-          geo: patchGeometry(r, len * pt.l, pt.c, pt.a),
+          geo: patchGeometry(r, len * pt.l, pt.c, pt.a, 1.045, prof),
           y: len * pt.y, dark: pt.d, centre: pt.c, arc: pt.a, len: len * pt.l,
         })),
         fins: v.fin.map((f) => ({
@@ -814,6 +926,58 @@ const SHADER_FRAG = /* glsl */ `
   }
 `;
 
+/** Window with depth: proud frame, glass recessed behind it, mullions
+ *  in front of the glass, sill and lintel catching light. */
+function YardWindow({
+  position, w, h, tex, lit, frameMat,
+}: {
+  position: [number, number, number];
+  w: number; h: number;
+  tex: THREE.Texture; lit: boolean;
+  frameMat: THREE.Material;
+}) {
+  return (
+    <group position={position}>
+      {/* frame, proud of the wall */}
+      <mesh position={[0, 0, 0]} material={frameMat}>
+        <boxGeometry args={[w + 0.16, h + 0.16, 0.12]} />
+      </mesh>
+      {/* reveal shadow between frame and glass */}
+      <mesh position={[0, 0, 0.045]}>
+        <boxGeometry args={[w + 0.05, h + 0.05, 0.03]} />
+        <meshStandardMaterial color="#0d1624" roughness={0.9} />
+      </mesh>
+      {/* glass, recessed behind the frame face */}
+      <mesh position={[0, 0, 0.055]}>
+        <boxGeometry args={[w, h, 0.03]} />
+        <meshStandardMaterial
+          map={tex}
+          emissiveMap={lit ? tex : undefined}
+          emissive={lit ? "#ffb37c" : "#000000"}
+          emissiveIntensity={lit ? 0.72 : 0}
+          color={lit ? "#f7e8d2" : "#c9d6e6"}
+          roughness={0.38}
+          metalness={0.08}
+        />
+      </mesh>
+      {/* mullions in front of the glass */}
+      <mesh position={[0, 0, 0.085]} material={frameMat}>
+        <boxGeometry args={[0.055, h, 0.035]} />
+      </mesh>
+      <mesh position={[0, 0, 0.085]} material={frameMat}>
+        <boxGeometry args={[w, 0.055, 0.035]} />
+      </mesh>
+      {/* sill + lintel */}
+      <mesh position={[0, -h / 2 - 0.1, 0.06]} material={frameMat}>
+        <boxGeometry args={[w + 0.3, 0.09, 0.2]} />
+      </mesh>
+      <mesh position={[0, h / 2 + 0.1, 0.04]} material={frameMat}>
+        <boxGeometry args={[w + 0.26, 0.09, 0.16]} />
+      </mesh>
+    </group>
+  );
+}
+
 function YardScene({
   journey,
   frozen,
@@ -838,6 +1002,13 @@ function YardScene({
   const jointGroups = useRef<(THREE.Group | null)[]>([]);
   const telsonMeshes = useRef<(THREE.Mesh | null)[]>([]);
   const tipMat = useRef<THREE.MeshStandardMaterial>(null!);
+  const edgeMat = useMemo(
+    () => new THREE.MeshStandardMaterial({
+      color: "#0d1c38", emissive: "#8fc0ff", emissiveIntensity: 0.35,
+      roughness: 0.35, metalness: 0.2,
+    }),
+    [],
+  );
   const streakMat = useRef<THREE.MeshBasicMaterial>(null!);
   const poolMat = useRef<THREE.MeshBasicMaterial>(null!);
   const paintMats = useRef<{ m: THREE.MeshBasicMaterial; base: number }[]>([]);
@@ -892,7 +1063,7 @@ function YardScene({
         color: "#101927", roughness: 0.8, metalness: 0.2,
       }),
       joint: new THREE.MeshStandardMaterial({
-        color: "#24344a", roughness: 0.74, metalness: 0.3,
+        color: "#2e415c", roughness: 0.74, metalness: 0.3,
       }),
       jointRib: new THREE.MeshStandardMaterial({
         color: "#4a5f7c", roughness: 0.64, metalness: 0.4,
@@ -921,11 +1092,17 @@ function YardScene({
   const poolTex = useMemo(() => poolTexture(), []);
   const streakTex = useMemo(() => streakTexture(), []);
   const telsonGeo = useMemo(() => telsonGeometry(), []);
+  const telsonEdgeA = useMemo(() => telsonEdgeGeometry(1), []);
+  const telsonEdgeB = useMemo(() => telsonEdgeGeometry(-1), []);
+  const winLit = useMemo(() => [windowTexture(true, 0), windowTexture(true, 1), windowTexture(true, 2)], []);
+  const winDark = useMemo(() => windowTexture(false, 0), []);
+  // Dark steel blade (round 6): low env, no emissive wash — the blue
+  // lives only on the edge tubes and the needle tip.
   const telsonMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#2b3d55", roughness: 0.3, metalness: 0.68,
-        envMapIntensity: 1.0, emissive: "#0a1e42", emissiveIntensity: 0.12,
+        color: "#27364c", map: steelTexture(2), roughness: 0.42, metalness: 0.58,
+        envMapIntensity: 0.7, emissive: "#050f22", emissiveIntensity: 0.35,
       }),
     [],
   );
@@ -946,7 +1123,7 @@ function YardScene({
   const keys = useMemo(() => {
     const hero = mobile
       ? { pos: new THREE.Vector3(0.2, 3.35, 25.2), look: new THREE.Vector3(0.15, 0.8, 0) }
-      : { pos: new THREE.Vector3(0.9, 4.15, 20.8), look: new THREE.Vector3(-0.55, 3.85, 0) };
+      : { pos: new THREE.Vector3(-0.5, 3.95, 22.4), look: new THREE.Vector3(-2.05, 3.7, 0) };
     const dist = [15.2, 13.8, 12.4, 11.8, 12.8, 11.2, 10.2, 10.6, 11.4];
     const yOff = [1.1, 0.3, 1.6, 0.7, 0.95, 1.8, 0.4, 1.3, 0.55];
     const lookOff = [0.4, 0.1, 0.45, 0.1, 0.05, -0.4, -0.1, 0.3, -0.35];
@@ -1057,10 +1234,11 @@ function YardScene({
     hemi.current.intensity = THREE.MathUtils.lerp(ground.hemi, 0.3, finale);
     sun.current.intensity = THREE.MathUtils.lerp(ground.sun, 0.6, finale);
     sun.current.color.copy(ground.sunColor).lerp(new THREE.Color("#bcd3ff"), finale);
-    rim.current.intensity = 0.65 + finale * 0.25;
-    stingLight.current.intensity = 0.5 + finale * 4.6;
+    rim.current.intensity = 0.65 + finale * 0.95;
+    stingLight.current.intensity = 0.35 + finale * 2.3;
     tipMat.current.emissiveIntensity =
-      0.3 + finale * 2.0 + (frozen ? 0 : Math.sin(t * 1.6) * 0.1);
+      0.3 + finale * 1.35 + (frozen ? 0 : Math.sin(t * 1.6) * 0.08);
+    edgeMat.emissiveIntensity = 0.3 + finale * 2.1;
     streakMat.current.opacity = 0.03 + finale * 0.42;
     poolMat.current.opacity = 0.04 + finale * 0.58;
     for (const p of paintMats.current) {
@@ -1175,7 +1353,7 @@ function YardScene({
         intensity={0.65}
         color="#7fb0ff"
       />
-      <pointLight ref={stingLight} position={[6.55, 0.4, 1.1]} intensity={1.4} color="#4d8dff" distance={7.5} decay={2} />
+      <pointLight ref={stingLight} position={[6.55, 0.28, 2.7]} intensity={0.8} color="#7fb0ff" distance={8.5} decay={2} />
       {/* Dawn environment for the steel: warm horizon strip, cool sky,
           one blue rim card. No HDR fetch. */}
       <Environment resolution={qa ? 64 : 256}>
@@ -1275,28 +1453,17 @@ function YardScene({
             <boxGeometry args={[0.34, 0.1, 0.12]} />
             <meshStandardMaterial color="#3a475c" emissive="#ffd9ae" emissiveIntensity={1.8} />
           </mesh>
-          {/* window strip right of the door, two lit warm */}
+          {/* window strip right of the door: one lit with interior
+              depth, one dark glass with sky sheen */}
           {[5.9, 7.1].map((x, k) => (
-            <group key={x}>
-            <mesh position={[x, 3.1, 3.29]} material={detailMats.dark}>
-              <boxGeometry args={[1.09, 1.29, 0.06]} />
-            </mesh>
-            <mesh position={[x, 3.1, 3.31]}>
-              <boxGeometry args={[0.95, 1.15, 0.08]} />
-              <meshStandardMaterial
-                color={k === 0 ? "#ffcd96" : "#22334c"}
-                emissive={k === 0 ? "#ffb37c" : "#0b1220"}
-                emissiveIntensity={k === 0 ? 0.85 : 0}
-                roughness={0.35}
-              />
-            </mesh>
-            <mesh position={[x, 3.1, 3.36]} material={detailMats.dark}>
-              <boxGeometry args={[0.06, 1.15, 0.03]} />
-            </mesh>
-            <mesh position={[x, 3.1, 3.36]} material={detailMats.dark}>
-              <boxGeometry args={[0.95, 0.06, 0.03]} />
-            </mesh>
-            </group>
+            <YardWindow
+              key={x}
+              position={[x, 3.1, 3.3]}
+              w={0.95} h={1.15}
+              tex={k === 0 ? winLit[0] : winDark}
+              lit={k === 0}
+              frameMat={detailMats.dark}
+            />
           ))}
           {/* painted yard sign on the wall */}
           <mesh position={[6.5, 4.35, 3.32]}>
@@ -1318,26 +1485,14 @@ function YardScene({
             <boxGeometry args={[1.5, 0.55, 1.1]} />
           </mesh>
           {[-2.2, -0.9, 0.4].map((x, k) => (
-            <group key={x}>
-            <mesh position={[x, 2.05, 2.12]} material={detailMats.dark}>
-              <boxGeometry args={[1.19, 1.24, 0.06]} />
-            </mesh>
-            <mesh position={[x, 2.05, 2.14]}>
-              <boxGeometry args={[1.05, 1.1, 0.08]} />
-              <meshStandardMaterial
-                color={k === 1 ? "#ffcd96" : "#22334c"}
-                emissive={k === 1 ? "#ffb37c" : "#0b1220"}
-                emissiveIntensity={k === 1 ? 0.9 : 0}
-                roughness={0.3}
-              />
-            </mesh>
-            <mesh position={[x, 2.05, 2.19]} material={detailMats.dark}>
-              <boxGeometry args={[0.06, 1.1, 0.03]} />
-            </mesh>
-            <mesh position={[x, 2.05, 2.19]} material={detailMats.dark}>
-              <boxGeometry args={[1.05, 0.06, 0.03]} />
-            </mesh>
-            </group>
+            <YardWindow
+              key={x}
+              position={[x, 2.05, 2.13]}
+              w={1.05} h={1.1}
+              tex={k === 1 ? winLit[1] : k === 2 ? winLit[2] : winDark}
+              lit={k !== 0}
+              frameMat={detailMats.dark}
+            />
           ))}
           <mesh position={[2.1, 1.05, 2.14]} material={detailMats.dark}>
             <boxGeometry args={[0.95, 2.1, 0.1]} />
@@ -1547,7 +1702,7 @@ function YardScene({
                 />
                 {[-0.32, 0, 0.32].map((f) => {
                   const a = pt.centre + f * pt.arc;
-                  const [px, pz] = sectionPoint(a);
+                  const [px, pz] = sectionPoint(a, seg.prof);
                   return (
                     <mesh
                       key={f}
@@ -1589,7 +1744,7 @@ function YardScene({
             {seg.grooves.map((gy) => (
               <mesh
                 key={`groove-${gy}`}
-                geometry={bandGeometry(seg.r, seg.len * 0.016, 1.012)}
+                geometry={bandGeometry(seg.r, seg.len * 0.016, 1.012, seg.prof)}
                 position={[0, gy, 0]}
                 material={detailMats.vent}
               />
@@ -1637,8 +1792,8 @@ function YardScene({
             position={joint.pos}
             quaternion={joint.quat}
           >
-            <mesh scale={[0.92, 1.25, 0.92]} castShadow material={detailMats.joint}>
-              <sphereGeometry args={[joint.r * 0.72, 28, 20]} />
+            <mesh scale={[1.12, 1.6, 1.12]} castShadow material={detailMats.joint}>
+              <sphereGeometry args={[joint.r * 0.82, 28, 20]} />
             </mesh>
             {[-0.34, 0, 0.34].map((fy) => (
               <mesh
@@ -1647,7 +1802,7 @@ function YardScene({
                 rotation={[Math.PI / 2, 0, 0]}
                 material={detailMats.jointRib}
               >
-                <torusGeometry args={[joint.r * 0.7, joint.r * 0.09, 12, 40]} />
+                <torusGeometry args={[joint.r * 0.8, joint.r * 0.1, 12, 40]} />
               </mesh>
             ))}
           </group>
@@ -1676,13 +1831,19 @@ function YardScene({
             material={telsonMat}
             ref={(el) => { telsonMeshes.current[1] = el; }}
           />
+          {/* light edges: hairlines on both silhouette edges of the
+              dark blade, plus a seam ring on the bulb */}
+          {[telsonEdgeA, telsonEdgeB].map((geo, k) => (
+            <mesh key={`edge-${k}`} geometry={geo} position={[0, 0.34, 0]} material={edgeMat} />
+          ))}
+          <mesh geometry={bandGeometry(0.36, 0.035, 1.02)} position={[0, 0.3, 0]} material={edgeMat} />
           {/* emissive needle at the very point */}
           <mesh position={[0.07, 2.02, 0]} scale={[0.4, 2.8, 0.4]}>
             <sphereGeometry args={[0.045, 14, 12]} />
             <meshStandardMaterial
               ref={tipMat}
-              color="#1e6bff"
-              emissive="#1e6bff"
+              color="#6ea8ff"
+              emissive="#6ea8ff"
               emissiveIntensity={0.7}
               roughness={0.3}
             />

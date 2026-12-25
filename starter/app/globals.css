@@ -475,7 +475,7 @@ h1 {
 .gl0 .scroll-cue { display: none; }
 .gl0 .finale::before { display: none; }
 .gl0 .hero::before {
-  background: linear-gradient(to right, rgb(205 216 231 / 0.92) 42%, rgb(205 216 231 / 0) 78%);
+  background: linear-gradient(to right, rgb(205 216 231 / 0.92) 36%, rgb(205 216 231 / 0) 58%);
   inset: 0; height: auto;
 }
 
@@ -723,3 +723,28 @@ main.is-dark .top .top-btn--solid:hover { background: #fff; }
 }
 
 .fb-seg--on { fill: rgb(30 107 255 / 0.13); }
+
+/* ---- Round 6: hero text zone is calm ground, not scene. A diagonal
+   dawn-fog wall owns the left of the frame — base, cone and ground
+   numerals sit behind it, the arc emerges from fog at centre. The
+   headline reads against sky/fog, never against the hangar. ---- */
+@media (min-width: 641px) {
+  .hero::before {
+    background:
+      linear-gradient(100deg, rgb(205 216 231 / 0.97) 0 37%, rgb(205 216 231 / 0.72) 46%, rgb(205 216 231 / 0) 59%),
+      linear-gradient(to top, rgb(205 216 231 / 0.88), rgb(205 216 231 / 0) 46%);
+  }
+  .gl0 .hero::before {
+    background: linear-gradient(to right, rgb(205 216 231 / 0.92) 36%, rgb(205 216 231 / 0) 58%);
+  }
+}
+/* Copy button joins the steel-blue material family — no saturated
+   plastic blue, day or night. */
+.install button { background: #33507e; }
+.install button:hover { background: #3f639c; }
+/* gl0: active segment is a clean drawing, not a blue scribble; the
+   one blue mark is its seam. Annotations read at desktop size. */
+.fb-seg--on { fill: rgb(30 107 255 / 0.07); stroke: #2c3a50; }
+.fb-fin--on { fill: rgb(61 78 102 / 0.3); stroke: #2c3a50; }
+.fb-anno--big { fill: var(--ink); font-weight: 600; }
+.fb-anno { fill: #46566e; }
