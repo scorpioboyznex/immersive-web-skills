@@ -62,7 +62,7 @@ npm run screenshot # real-render proof shots into docs/ (needs the server runnin
 ## Stack
 
 Next.js (App Router) · React · three.js · React Three Fiber ·
-Bricolage Grotesque + Archivo + IBM Plex Mono (OFL, self-hosted via
+Bricolage Grotesque + Fraunces italic + Archivo + IBM Plex Mono (OFL, self-hosted via
 `next/font`). Deploy config: `vercel.json` (framework only; the Vercel
 project root directory is `starter/`).
 

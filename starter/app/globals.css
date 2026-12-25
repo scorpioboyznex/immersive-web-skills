@@ -708,3 +708,175 @@ section, footer { position: relative; z-index: 2; }
   .hero h1 span, .lede { animation: none; }
   .poster, .rail-hole, .btn, .choice, .tier, .top-btn { transition: none; }
 }
+
+/* ---------- round 2 (audit 6,83): sacred text zone ----------
+   No DOM text ever sits on bright cloth. Copy blocks carry a solid
+   ink scrim (>=88%) with a thread edge; the loom owns its own zone. */
+.accent-serif {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 540;
+  letter-spacing: -0.012em;
+}
+.hero-copy {
+  max-width: 640px;
+  padding: 40px 44px 38px;
+  margin-left: -44px;
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.94), rgba(7, 11, 18, 0.86));
+  border-left: 2px solid var(--thread);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+}
+.station-copy {
+  padding: 34px 38px 32px 34px;
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.93), rgba(7, 11, 18, 0.88));
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--thread);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  text-shadow: none;
+}
+.station-copy::before { display: none; }
+.station-skill {
+  margin: 12px 0 0;
+  font-family: var(--font-data);
+  font-size: 13px;
+  color: var(--thread);
+  letter-spacing: 0.02em;
+}
+.station-ghost { font-size: 15vw; }
+.station--left .station-ghost { right: 6vw; }
+.station--right .station-ghost { left: 4vw; }
+.finale-copy {
+  padding: 38px 44px 40px;
+  margin-left: -44px;
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.94), rgba(7, 11, 18, 0.87));
+  border-left: 2px solid var(--thread);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+}
+.finale-skills {
+  margin: 0 0 30px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 28px;
+  font-family: var(--font-data);
+  font-size: 13.5px;
+  color: var(--bone);
+}
+.finale-skills span { color: var(--thread); margin-right: 9px; }
+.label code { overflow-wrap: normal; }
+.label code span { white-space: nowrap; }
+.rail-num {
+  right: 52px;
+  padding: 5px 10px;
+  background: rgba(7, 11, 18, 0.92);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  /* text zone top is solid ink; loom is the bottom stage */
+  .hero { padding: 96px 20px 90px; }
+  .hero-copy {
+    max-width: 100%;
+    margin-left: 0;
+    padding: 26px 22px 24px;
+    background: linear-gradient(180deg, rgba(7, 11, 18, 0.96), rgba(7, 11, 18, 0.92));
+  }
+  .hero h1 { font-size: clamp(2.9rem, 14.5vw, 4.1rem); }
+  .label { gap: 10px; padding: 13px 12px; }
+  .label > svg { display: none; }
+  .label code { font-size: 12.5px; }
+  .label button { padding: 8px 13px; }
+  .hero-hint { color: #c3cddd; }
+  /* station: loom strip lives above a shorter bone sheet */
+  .station-copy {
+    max-height: 58svh;
+    padding: 18px 20px 20px;
+    background: var(--bone);
+    border: 0;
+    border-top: 3px solid var(--thread);
+    box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.45);
+    backdrop-filter: none;
+  }
+  .station-skill { color: #1c5fc4; margin-top: 8px; }
+  .station-ghost { top: 7svh; font-size: 24vw; }
+  .station h2 { font-size: 2.05rem; }
+  /* finale: readable first, loom behind the scrim */
+  .finale { align-items: flex-start; padding: 96px 20px 110px; }
+  .finale-copy {
+    margin-left: 0;
+    padding: 26px 22px 28px;
+    background: linear-gradient(180deg, rgba(7, 11, 18, 0.96), rgba(7, 11, 18, 0.93));
+  }
+  .finale-copy > svg { width: 40px; height: 40px; }
+  .finale h2 { font-size: clamp(3rem, 14vw, 4rem); margin: 18px 0 14px; }
+  .finale p { font-size: 1rem; margin-bottom: 22px; }
+  .finale-skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 18px;
+    font-size: 12px;
+    margin-bottom: 24px;
+    padding-top: 14px;
+  }
+  .label--large { padding: 16px 12px; gap: 10px; }
+  .label--large code { font-size: 12.5px; }
+}
+
+/* round 2b: panels become shadow, not slab; label breaks only at slash */
+.hero-copy, .station-copy, .finale-copy { backdrop-filter: none; }
+.hero-copy {
+  max-width: 612px;
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.95) 55%, rgba(7, 11, 18, 0.78));
+}
+.hero h1 { font-size: clamp(3rem, 6.9vw, 6.3rem); }
+.station-copy {
+  width: min(520px, 100%);
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.94) 60%, rgba(7, 11, 18, 0.86));
+}
+.station--right .station-copy {
+  background: linear-gradient(268deg, rgba(7, 11, 18, 0.94) 60%, rgba(7, 11, 18, 0.86));
+}
+.finale-copy {
+  max-width: 712px;
+  background: linear-gradient(92deg, rgba(7, 11, 18, 0.95) 55%, rgba(7, 11, 18, 0.8));
+}
+.finale h2 { font-size: clamp(3.4rem, 7.6vw, 6.9rem); }
+.label code span:nth-child(2), .label code span:nth-child(3) { display: inline; }
+@media (max-width: 720px) {
+  .hero-copy, .finale-copy { padding-left: 18px; padding-right: 18px; }
+  .hero h1 { font-size: clamp(2.85rem, 14vw, 4rem); }
+  .label code { font-size: 12px; }
+  .label code span:nth-child(3) { display: block; }
+  .label--large code { font-size: 12px; }
+  .finale { padding-bottom: 128px; }
+  .finale-skills { font-size: 11px; letter-spacing: -0.02em; }
+  .finale-skills li { white-space: nowrap; }
+  .finale-skills span { margin-right: 6px; }
+  .repo { font-size: 13px; line-height: 1.7; }
+}
+
+/* round 2c: re-assert mobile sheet after desktop panel rules */
+.station-ghost { font-size: 12.5vw; }
+.station--left .station-ghost { right: 7.5vw; }
+@media (max-width: 720px) {
+  .station-copy {
+    width: 100%;
+    max-height: 58svh;
+    padding: 18px 20px 20px;
+    background: var(--bone);
+    border: 0;
+    border-top: 3px solid var(--thread);
+  }
+  .station--right .station-copy { background: var(--bone); }
+  .station-ghost { font-size: 24vw; }
+  .station--left .station-ghost, .station--right .station-ghost { right: 2vw; left: auto; }
+}

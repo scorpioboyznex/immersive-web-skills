@@ -10,51 +10,51 @@ import { detectGl } from "@/lib/motion";
 const Loom = dynamic(() => import("@/components/Loom"), { ssr: false });
 
 const CMD = "npx skills add scorpioboyznex/immersive-web-skills";
-const REPO = "https://github.com/scorpioboyznex/immersive-web-skills";
+const REPO = "https://github.com/scorpioboyznex/<wbr />immersive-web-skills";
 
 const STATIONS = [
   {
-    group: "Direct", name: "Art direction",
+    group: "Direct", name: "Art direction", skill: "01-art-direction",
     desc: "Kill the template before code. One sentence that fails the swap test, three live references, one bold decision written down. Here the decision is a loom: the website is woven as cloth, never shown in a browser mockup.",
     spec: "Try it: change the weave. Plain, twill, satin — the pattern locks.",
   },
   {
-    group: "Direct", name: "3D scene",
+    group: "Direct", name: "3D scene", skill: "02-3d-scene-r3f",
     desc: "React Three Fiber with a GPU gate, a kill-switch, and one canvas for the whole page. Every thread, bolt, and hole is procedural — no model files. Pull the loom apart, or explode it here.",
     spec: "9 bands · 1 canvas · DPR capped 1.75 / 1.5",
   },
   {
-    group: "Direct", name: "Motion",
+    group: "Direct", name: "Motion", skill: "03-motion-gsap",
     desc: "Scroll is the shuttle pass and one gate runs every moving thing. Pause here and the loom obeys everywhere — idle, glide, shader. Reduced-motion writes final values, never half-animations.",
     spec: "motionAllowed({ reduced, paused, hidden })",
   },
   {
-    group: "Build", name: "Shaders",
+    group: "Build", name: "Shaders", skill: "04-shader-ogl",
     desc: "Custom light for when materials run out of vocabulary. The cloth itself is a weave shader; this pass draws contour lines and iridescence across the band being woven.",
     spec: "Weave maths + contour bands, one uniform clock",
   },
   {
-    group: "Build", name: "Performance",
+    group: "Build", name: "Performance", skill: "05-performance-budget",
     desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole loom; the frame rate is measured on your GPU, never printed from a report.",
     spec: "Budget targets, not measured results: LCP < 2.0s · CLS < 0.05 · INP < 100ms",
   },
   {
-    group: "Build", name: "Mobile 375",
+    group: "Build", name: "Mobile 375", skill: "06-mobile-375",
     desc: "Composed for the thumb at 375px, never shrunk from desktop. Cloth folds instead of breaking: drop the phone frame over this scene, then open it on a real phone — portrait is the composition.",
     spec: "Touch targets at least 44px · DPR cap 1.5",
   },
   {
-    group: "Prove", name: "Taste audit",
+    group: "Prove", name: "Taste audit", skill: "07-taste-audit",
     desc: "Real screenshots at 1440 and 375, second eyes, a hard gate. The builder never scores their own work — these are the tension weights and the gate, not a claimed score.",
     spec: "Gate 7.2 weighted · no axis under 6.8",
   },
   {
-    group: "Prove", name: "DESIGN.md",
+    group: "Prove", name: "DESIGN.md", skill: "08-design-md-generator",
     desc: "Type, colour, material, and motion written before components — the pattern card every later pass answers to. These are this page's actual tokens, woven in as the label.",
     spec: "Five colours, one accent, one radius",
   },
   {
-    group: "Prove", name: "Ship",
+    group: "Prove", name: "Ship", skill: "09-ship-vercel",
     desc: "Deploy, review the live render, fix, redeploy. Only then is it final. A build log is not proof, and neither is a screenshot of localhost. Fill the holes, then cut the cloth free.",
     spec: "Desktop and 375px, every deploy",
   },
@@ -77,7 +77,8 @@ function InstallLabel({ large = false }: { large?: boolean }) {
       <Logo size={large ? 40 : 30} tone="ink" />
       <code>
         <span>npx skills add </span>
-        <span>scorpioboyznex/immersive-web-skills</span>
+        <span>scorpioboyznex/</span>
+        <span>immersive-web-skills</span>
       </code>
       <button
         type="button"
@@ -425,7 +426,7 @@ export default function Page() {
               ))}
             </div>
             <p className="specimen">
-              Bricolage Grotesque carries the signage; Archivo stays quiet.
+              Bricolage Grotesque carries the signage, Fraunces italic signs one word per headline, Archivo stays quiet.
               The blue thread stays under ten percent of the surface.
             </p>
           </div>
@@ -538,11 +539,12 @@ export default function Page() {
             type="button"
             className={active === i ? "rail-btn on" : i < active ? "rail-btn done" : "rail-btn"}
             aria-label={`Station ${i + 1}: ${s.name}`}
+            title={`${String(i + 1).padStart(2, "0")} · ${s.name} — ${s.skill}`}
             aria-current={active === i ? "true" : undefined}
             onClick={() => goTo(i + 1)}
           >
             <span className="rail-hole" aria-hidden />
-            <span className="rail-num">{String(i + 1).padStart(2, "0")}</span>
+            <span className="rail-num">{String(i + 1).padStart(2, "0")} · {s.name}</span>
           </button>
         ))}
         <span className="rail-count" aria-hidden>
@@ -563,7 +565,7 @@ export default function Page() {
           <h1>
             <span>Weave a</span>
             <span>website</span>
-            <span>in space.</span>
+            <span>in <em className="accent-serif">space.</em></span>
           </h1>
           <p className="lede">
             Nine skills. Any AI. One pattern card. Scroll runs the shuttle:
@@ -600,6 +602,7 @@ export default function Page() {
               {s.group} — pass {i + 1} of nine
             </p>
             <h2>{s.name}</h2>
+            <p className="station-skill">skills/{s.skill}/SKILL.md</p>
             <p className="station-desc">{s.desc}</p>
             {demo(i)}
             <p className="station-spec">{s.spec}</p>
@@ -614,16 +617,24 @@ export default function Page() {
       >
         <div className="finale-copy">
           <Logo size={54} />
-          <h2>Cut it free.</h2>
+          <h2>Cut it <em className="accent-serif">free.</em></h2>
           <p>
             Claude, Codex, Cursor, Antigravity, Copilot, Gemini. One pattern
             card, nine skills, art direction first. This starter is MIT;
             GSAP, used by the motion skill, is under GreenSock&rsquo;s
             Standard License, not MIT.
           </p>
+          <ol className="finale-skills" aria-label="The nine skills">
+            {STATIONS.map((s, i) => (
+              <li key={s.skill}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {s.skill.slice(3)}
+              </li>
+            ))}
+          </ol>
           <InstallLabel large />
           <a className="repo" href={REPO}>
-            github.com/scorpioboyznex/immersive-web-skills
+            github.com/scorpioboyznex/<wbr />immersive-web-skills
           </a>
         </div>
       </section>

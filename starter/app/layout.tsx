@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, Bricolage_Grotesque, Fraunces, IBM_Plex_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/motion-context";
 import "./globals.css";
 
@@ -17,6 +17,15 @@ const archivo = Archivo({
   subsets: ["latin"],
   axes: ["wdth"],
   variable: "--font-grotesk",
+  display: "swap",
+});
+
+// Accent serif (OFL): one italic word per headline ("space.", "free.")
+// so the display voice has a letterform you can remember (audit round 2).
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["italic"],
+  variable: "--font-serif",
   display: "swap",
 });
 
@@ -65,7 +74,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${archivo.variable} ${plexMono.variable}`}
+      className={`${bricolage.variable} ${archivo.variable} ${fraunces.variable} ${plexMono.variable}`}
     >
       <body>
         <script

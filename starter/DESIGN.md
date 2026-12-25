@@ -51,11 +51,13 @@ huruf kecil, tanpa badge/pill.
 - Display: **Bricolage Grotesque** (variable, SIL OFL) via `next/font`
   self-host subset Latin. Grotesk berkarakter ink-trap; signage
   monumental, tracking −0.03em, leading 0.92.
+- Aksen: **Fraunces** italic (OFL) — satu kata per headline
+  ("space.", "free.") supaya display punya huruf yang diingat.
 - Body: **Archivo** (OFL, sumbu wdth) — tenang, kontras display.
 - Data saja: **IBM Plex Mono** — install command, nomor, readout.
   Tidak pernah eyebrow dekoratif.
 - Skala ekstrem: hero `clamp(3.4rem, 10.5vw, 9.5rem)`; nomor station
-  outline ~24vw sebagai grafis; nama skill `clamp(2.6rem, 5vw, 4.5rem)`;
+  outline ~12.5vw utuh di dalam frame sebagai grafis; nama skill `clamp(2.6rem, 5vw, 4.5rem)`;
   body 17px/1.6 maks 56ch; label data 12px. Hampir tanpa ukuran tengah.
 
 ## Palet (5 inti + 1 aksen)
