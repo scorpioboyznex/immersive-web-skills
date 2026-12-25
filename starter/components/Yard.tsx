@@ -47,7 +47,7 @@ const STEEL = new THREE.Color("#46566e");
  * hemisphere is a whisper now — HDRI + rim form the volume, shadows are
  * allowed to be dark so highlights mean something. */
 const GROUNDS = [
-  { fog: FOG, hemi: 0.42, sun: 3.15, sunColor: new THREE.Color("#ffd2a0") },
+  { fog: FOG, hemi: 0.5, sun: 3.15, sunColor: new THREE.Color("#ffd2a0") },
   { fog: PAPER, hemi: 0.58, sun: 2.7, sunColor: new THREE.Color("#fff4e6") },
   { fog: INK, hemi: 0.16, sun: 0.7, sunColor: new THREE.Color("#bcd3ff") },
 ] as const;
@@ -72,6 +72,45 @@ function pbrSet(name: "steel" | "concrete", repeat: [number, number]): PbrSet {
   if (hit) return hit;
   const loader = new THREE.TextureLoader();
   const load = (file: string, srgb: boolean) => {
+    // Round 2 (H1): the blue_metal_plate diffuse at full contrast reads
+    // as blue-black camouflage stretched over the shell at close range.
+    // Re-grade it once on a canvas — saturation and contrast crushed —
+    // so the skin is dusty powder-coat with fine grain, not camo.
+    if (file === "steel-diff.webp") {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1024;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat[0], repeat[1]);
+      tex.anisotropy =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("gl") === "1"
+          ? 1
+          : 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const img = new Image();
+      img.onload = () => {
+        const g = c.getContext("2d")!;
+        // Downscale-then-up softens the plate's brushed streaks so
+        // they read as grain, not wood; multiply re-blues the steel
+        // (round-2 QA: plain desaturation turned the animal rusty tan).
+        const small = document.createElement("canvas");
+        small.width = small.height = 320;
+        small.getContext("2d")!.drawImage(img, 0, 0, 320, 320);
+        g.filter = "saturate(0.5) contrast(0.82) brightness(1.2)";
+        g.imageSmoothingEnabled = true;
+        g.drawImage(small, 0, 0, 1024, 1024);
+        g.filter = "none";
+        g.globalCompositeOperation = "multiply";
+        g.fillStyle = "#c3d6ec";
+        g.fillRect(0, 0, 1024, 1024);
+        g.globalCompositeOperation = "source-over";
+        tex.needsUpdate = true;
+        window.dispatchEvent(new Event("iw-asset-loaded"));
+      };
+      img.src = `/assets/${file}`;
+      return tex;
+    }
     const tex = loader.load(`/assets/${file}`, () => {
       // Demand frameloop (reduced motion / paused) must repaint once
       // the real PBR skin arrives, or it keeps the black placeholder.
@@ -517,7 +556,7 @@ function telsonEdgeGeometry(sideSign: 1 | -1) {
     const rad = 0.3 * Math.pow(1 - t, 0.62) + 0.004;
     return new THREE.Vector3(x + sideSign * rad * 0.94, y, 0);
   }));
-  return new THREE.TubeGeometry(curve, 36, sideSign > 0 ? 0.016 : 0.011, 6, false);
+  return new THREE.TubeGeometry(curve, 36, sideSign > 0 ? 0.025 : 0.017, 6, false);
 }
 
 /** Short angular band — collar at the rear, emissive seam line. */
@@ -734,7 +773,7 @@ function useTailGeometry() {
 /** Segment materials for all five tiers, built once, swapped by reference. */
 function useTierMaterials() {
   return useMemo(() => {
-    const steel = pbrSet("steel", [2, 1]);
+    const steel = pbrSet("steel", [3, 2]);
     const shade = (i: number, a: string, b: string) =>
       new THREE.Color(a).lerp(new THREE.Color(b), i / 8);
     const sets: THREE.Material[][] = [
@@ -749,25 +788,25 @@ function useTierMaterials() {
           color: shade(i, "#42536a", "#5d7189"),
           roughness: 0.94, metalness: 0, flatShading: true,
         })),
-      // T2 powder-coat steel (default): measured CC0 PBR. The ARM map
-      // carries roughness (~0.28 avg, worn glossy) and binary metalness
-      // (paint 0, chips 1); scalars only trim. A whisper of clearcoat
-      // gives the lacquered sheen dawn light rakes across.
+      // T2 powder-coat steel (default): measured CC0 diffuse + normal,
+      // re-graded quiet (H1). Roughness/metalness are scalars now — the
+      // ARM pattern driving gloss was the camouflage melt at close
+      // range. Powder-coat is paint: metalness near 0, roughness ~0.55,
+      // a whisper of clearcoat for the dawn rake.
       Array.from({ length: 9 }, (_, i) => {
         const wear = [0, 0.14, -0.09, 0.2, 0.04, -0.13, 0.17, 0.07, -0.05][i];
         return new THREE.MeshPhysicalMaterial({
-          color: shade(i, "#c7d5e6", "#f2f6fb").offsetHSL(0, 0, wear * 0.22),
+          color: shade(i, "#b9cfe6", "#dbe8f6").offsetHSL(0, 0, wear * 0.18),
           map: steel.map,
           normalMap: steel.normalMap,
-          normalScale: new THREE.Vector2(0.55, 0.55),
+          normalScale: new THREE.Vector2(0.32, 0.32),
           aoMap: steel.arm,
-          roughnessMap: steel.arm,
-          metalnessMap: steel.arm,
-          roughness: 1.18 + wear,
-          metalness: 1,
-          clearcoat: 0.28,
-          clearcoatRoughness: 0.42,
-          envMapIntensity: 0.85,
+          aoMapIntensity: 0.28,
+          roughness: 0.54 + wear * 0.45,
+          metalness: 0.08,
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.5,
+          envMapIntensity: 0.62,
         });
       }),
       // T3 frosted glass.
@@ -782,17 +821,18 @@ function useTierMaterials() {
       // skin, crushed dark, roughness scalar lifts the ARM average.
       Array.from({ length: 9 }, () =>
         new THREE.MeshPhysicalMaterial({
-          color: "#26354c",
+          // Finale obsidian (C1): dark steel, not wet blue plastic —
+          // gloss and saturation crushed, env barely present.
+          color: "#1c293d",
           map: steel.map,
           normalMap: steel.normalMap,
-          normalScale: new THREE.Vector2(0.4, 0.4),
+          normalScale: new THREE.Vector2(0.25, 0.25),
           aoMap: steel.arm,
-          roughnessMap: steel.arm,
-          metalnessMap: steel.arm,
-          roughness: 1.7, metalness: 1,
-          clearcoat: 0.5, clearcoatRoughness: 0.3,
-          envMapIntensity: 0.55,
-          emissive: "#0d2c63", emissiveIntensity: 0.3,
+          aoMapIntensity: 0.28,
+          roughness: 0.68, metalness: 0.1,
+          clearcoat: 0.08, clearcoatRoughness: 0.55,
+          envMapIntensity: 0.3,
+          emissive: "#0d2c63", emissiveIntensity: 0.1,
         })),
     ];
     return sets;
@@ -923,12 +963,15 @@ function YardWindow({
 /* inset patches), same tier materials, same explode spread.           */
 /* ------------------------------------------------------------------ */
 
+/* Round 2 (C2): the body is a creature, not a train — a prosoma
+ * ~1.5x the abdomen's width (zs = lateral scale), then a mesosoma
+ * tapering hard toward the tail riser. */
 const BODY_SECTIONS = [
-  { x: 2.55, y: 1.3, r: 1.04, len: 3.9, prof: 0, seg: 2 },
-  { x: 0.35, y: 1.26, r: 0.95, len: 2.5, prof: 2, seg: 3 },
-  { x: -1.75, y: 1.2, r: 0.85, len: 2.3, prof: 6, seg: 4 },
-  { x: -3.7, y: 1.14, r: 0.73, len: 2.1, prof: 3, seg: 5 },
-  { x: -5.5, y: 1.1, r: 0.59, len: 1.9, prof: 7, seg: 6 },
+  { x: 2.45, y: 1.34, r: 1.14, len: 3.4, prof: 0, seg: 2, zs: 1.22 },
+  { x: -0.2, y: 1.28, r: 0.9, len: 2.3, prof: 2, seg: 3, zs: 1.02 },
+  { x: -2.05, y: 1.22, r: 0.76, len: 2.0, prof: 6, seg: 4, zs: 0.96 },
+  { x: -3.7, y: 1.16, r: 0.63, len: 1.8, prof: 3, seg: 5, zs: 0.92 },
+  { x: -5.15, y: 1.12, r: 0.5, len: 1.6, prof: 7, seg: 6, zs: 0.88 },
 ] as const;
 
 type V3 = [number, number, number];
@@ -997,7 +1040,7 @@ function ScorpionBody({
   mats: {
     dark: THREE.Material; bolt: THREE.Material; chrome: THREE.Material;
     vent: THREE.Material; joint: THREE.Material; jointRib: THREE.Material;
-    core: THREE.Material; hose: THREE.Material;
+    core: THREE.Material; coreFar: THREE.Material; hose: THREE.Material;
   };
   edgeMat: THREE.Material;
   telsonGeo: THREE.BufferGeometry;
@@ -1037,14 +1080,14 @@ function ScorpionBody({
       );
     return {
       spine: tube(
-        [[-5.9, 1.52, 0.34], [-3.6, 1.78, 0.5], [-1.2, 1.92, 0.55],
-         [1.2, 2.02, 0.5], [3.4, 1.96, 0.36], [4.5, 1.6, 0.2]],
-        0.055,
+        [[-5.6, 1.42, 0.3], [-3.6, 1.66, 0.44], [-1.2, 1.86, 0.5],
+         [1.2, 2.02, 0.52], [3.4, 2.0, 0.4], [4.4, 1.66, 0.22]],
+        0.042,
       ),
       claw: [1, -1].map((side) =>
         tube(
-          [[4.1, 1.5, side * 0.8], [5.2, 1.42, side * 1.72],
-           [6.2, 1.18, side * 1.86], [7.0, 1.02, side * 1.5]],
+          [[4.0, 1.56, side * 1.1], [5.3, 1.86, side * 2.24],
+           [6.3, 1.58, side * 2.32], [6.85, 1.42, side * 2.18]],
           0.045,
         ),
       ),
@@ -1062,7 +1105,7 @@ function ScorpionBody({
             p: [
               s.x - s.len * 0.36 + (k * s.len * 0.72) / 4,
               s.y + s.r * PROFS[s.prof].dorsal * 0.9,
-              side * s.r * 0.58,
+              side * s.r * 0.58 * s.zs,
             ],
             s: 1,
           });
@@ -1073,15 +1116,15 @@ function ScorpionBody({
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
         pts.push({
-          p: [6.85, 0.94 + Math.cos(a) * 0.42, side * 1.34 + Math.sin(a) * 0.42],
+          p: [6.78, 1.22 + Math.cos(a) * 0.5, side * 2.15 + Math.sin(a) * 0.5],
           s: 0.8,
         });
       }
-      for (const hx of [3.3, 1.8, 0.3, -1.2]) {
+      for (const hx of [3.15, 1.65, 0.15, -1.35]) {
         for (let k = 0; k < 4; k++) {
           const a = (k / 4) * Math.PI * 2 + 0.4;
           pts.push({
-            p: [hx + Math.cos(a) * 0.2, 1.02 + Math.sin(a) * 0.2, side * 1.0],
+            p: [hx + Math.cos(a) * 0.2, 1.05 + Math.sin(a) * 0.2, side * 1.14],
             s: 0.75,
           });
         }
@@ -1102,20 +1145,21 @@ function ScorpionBody({
   }, [boltCount]);
 
   const headGeo = useMemo(
-    () => armourGeometry(0.62, 1.15, PROFS[1], BODY_TEMPLATES[1]), [],
+    () => armourGeometry(0.68, 1.25, PROFS[1], BODY_TEMPLATES[1]), [],
   );
   const palmGeo = useMemo(
-    () => armourGeometry(0.46, 1.3, PROFS[8], BODY_TEMPLATES[0]), [],
+    () => armourGeometry(0.58, 1.55, PROFS[8], BODY_TEMPLATES[0]), [],
   );
   const riserGeo = useMemo(
-    () => armourGeometry(0.54, 1.85, PROFS[7], BODY_TEMPLATES[8]), [],
+    () => armourGeometry(0.5, 1.9, PROFS[7], BODY_TEMPLATES[8]), [],
   );
   const riserBand = useMemo(
-    () => bandGeometry(0.54, 0.14, 1.05, PROFS[7]), [],
+    () => bandGeometry(0.5, 0.14, 1.05, PROFS[7]), [],
   );
-  const legX = [3.3, 1.8, 0.3, -1.2];
-  const kneeDx = [0.55, 0.2, -0.2, -0.55];
-  const footDx = [0.95, 0.35, -0.35, -0.95];
+  const legX = [3.15, 1.65, 0.15, -1.35];
+  const legHipZ = [1.3, 1.14, 0.98, 0.84];
+  const kneeDx = [0.6, 0.22, -0.22, -0.6];
+  const footDx = [1.0, 0.38, -0.38, -1.0];
 
   return (
     <group>
@@ -1131,7 +1175,7 @@ function ScorpionBody({
       {/* Body sections — explode spreads them along the spine. */}
       {BODY_SECTIONS.map((s, i) => (
         <group key={i} ref={regSection(i)} position={[s.x, s.y, 0]}>
-          <group rotation={[0, 0, Math.PI / 2]}>
+          <group rotation={[0, 0, Math.PI / 2]} scale={[1, 1, s.zs]}>
             <mesh geometry={sectionGeos[i].hull} castShadow receiveShadow material={mats.core} />
             {sectionGeos[i].shingles.map((sh, k) => (
               <mesh
@@ -1159,13 +1203,13 @@ function ScorpionBody({
             />
             {[1, -1].map((side) => (
               <group key={side}>
-                <mesh position={[s.r * 0.16, 0, side * s.r * 0.93]} material={edgeMat}>
-                  <boxGeometry args={[0.04, s.len * 0.52, 0.025]} />
-                </mesh>
+                {/* Round 2 (H2): the emissive seam strip is gone — it
+                    read as a floating blue UI line at close range.
+                    Flank detail is vents only, sunk into the plate. */}
                 {[-0.22, 0, 0.22].map((f) => (
                   <mesh
                     key={f}
-                    position={[-s.r * 0.3, s.len * f, side * s.r * 0.93]}
+                    position={[-s.r * 0.3, s.len * f, side * s.r * 1.0]}
                     material={mats.vent}
                   >
                     <boxGeometry args={[s.r * 0.42, s.r * 0.07, s.r * 0.06]} />
@@ -1178,7 +1222,7 @@ function ScorpionBody({
       ))}
 
       {/* Riser: rear body climbs into the tail's first segment. */}
-      <group position={[-6.62, 1.34, 0]} rotation={[0, 0, Math.PI / 2 + 0.42]}>
+      <group position={[-6.35, 1.3, 0]} rotation={[0, 0, Math.PI / 2 + 0.42]}>
         <mesh
           geometry={riserGeo}
           castShadow
@@ -1194,21 +1238,37 @@ function ScorpionBody({
       </group>
 
       {/* Head under the sting: brow plate, twin eyes, chelicerae. */}
-      <group position={[4.62, 1.22, 0]}>
+      <group position={[4.55, 1.28, 0]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow ref={regTier(1)}>
           <primitive object={headGeo} attach="geometry" />
         </mesh>
-        <mesh position={[0.34, 0.34, 0]} rotation={[0, 0, -0.35]} castShadow material={mats.dark}>
-          <boxGeometry args={[0.62, 0.14, 1.06]} />
+        <mesh position={[0.34, 0.38, 0]} rotation={[0, 0, -0.35]} castShadow material={mats.dark}>
+          <boxGeometry args={[0.66, 0.15, 1.24]} />
         </mesh>
+        {/* median eye pair on the crown — the face point (C2) */}
+        {[1, -1].map((side) => (
+          <mesh key={`median-${side}`} position={[0.16, 0.56, side * 0.15]} material={eyeMat}>
+            <sphereGeometry args={[0.062, 14, 10]} />
+          </mesh>
+        ))}
         {[1, -1].map((side) => (
           <group key={side}>
-            <mesh position={[0.52, 0.14, side * 0.3]} material={eyeMat}>
-              <sphereGeometry args={[0.085, 16, 12]} />
+            <mesh position={[0.54, 0.16, side * 0.35]} material={eyeMat}>
+              <sphereGeometry args={[0.098, 16, 12]} />
             </mesh>
-            <mesh position={[0.44, 0.14, side * 0.3]} rotation={[0, 0, Math.PI / 2]} material={mats.dark}>
-              <torusGeometry args={[0.11, 0.035, 8, 20]} />
+            <mesh position={[0.45, 0.16, side * 0.35]} rotation={[0, 0, Math.PI / 2]} material={mats.dark}>
+              <torusGeometry args={[0.13, 0.04, 8, 20]} />
             </mesh>
+            {/* lateral eye row, three small sensors behind the main eye */}
+            {[0, 1, 2].map((k) => (
+              <mesh
+                key={k}
+                position={[0.3 - k * 0.17, 0.34 - k * 0.05, side * (0.52 - k * 0.04)]}
+                material={eyeMat}
+              >
+                <sphereGeometry args={[0.04, 10, 8]} />
+              </mesh>
+            ))}
             {/* chelicera: small curved fang at the mouth */}
             <mesh
               geometry={telsonGeo}
@@ -1220,12 +1280,12 @@ function ScorpionBody({
             />
             {/* sensor whip sweeping back from the prosoma */}
             <Limb
-              a={[-0.7, 0.55, side * 0.42]}
-              b={[-2.15, 1.02, side * 0.72]}
-              r1={0.028} r2={0.014}
+              a={[-0.55, 0.5, side * 0.4]}
+              b={[-1.35, 0.92, side * 0.62]}
+              r1={0.032} r2={0.016}
               material={mats.dark}
             />
-            <mesh position={[-2.15, 1.02, side * 0.72]} material={edgeMat}>
+            <mesh position={[-1.35, 0.92, side * 0.62]} material={edgeMat}>
               <sphereGeometry args={[0.045, 12, 10]} />
             </mesh>
           </group>
@@ -1234,7 +1294,7 @@ function ScorpionBody({
 
       {/* Exhaust stacks + spine cable: the machine breathes. */}
       {[1, -1].map((side) => (
-        <group key={side} position={[-2.35, 1.98, side * 0.38]} rotation={[side * 0.16, 0, 0.34]}>
+        <group key={side} position={[-2.9, 1.8, side * 0.34]} rotation={[side * 0.16, 0, 0.34]}>
           <mesh castShadow material={mats.dark}>
             <cylinderGeometry args={[0.13, 0.16, 0.62, 16]} />
           </mesh>
@@ -1248,20 +1308,30 @@ function ScorpionBody({
       ))}
       <mesh geometry={hoseGeos.spine} castShadow material={mats.hose} />
 
-      {/* Pedipalp claws: shoulder, piston elbow, armoured palm,
-          two opposed fingers with a real gap between them. */}
+      {/* Pedipalp claws (round 2, C2): raised and spread wide of the
+          sting's target, palms bulky, two opposed fingers with a real
+          vertical gap — the pincer reads in silhouette from any side,
+          and the near claw no longer occludes the planted sting. */}
       {[1, -1].map((side) => {
-        const shoulder: V3 = [4.05, 1.18, side * 0.92];
-        const elbow: V3 = [5.55, 1.02, side * 1.88];
-        const wrist: V3 = [6.7, 0.95, side * 1.34];
+        const shoulder: V3 = [3.95, 1.2, side * 1.25];
+        const elbow: V3 = [5.35, 1.62, side * 2.3];
+        const wrist: V3 = [6.5, 1.3, side * 2.2];
+        const armMat = side === 1 ? mats.core : mats.coreFar;
         return (
           <group key={side}>
-            <mesh position={shoulder} castShadow material={mats.dark}>
-              <sphereGeometry args={[0.34, 20, 14]} />
+            <mesh position={shoulder} scale={[1, 1, 0.72]} castShadow material={mats.dark}>
+              <sphereGeometry args={[0.4, 20, 14]} />
             </mesh>
-            <Limb a={shoulder} b={elbow} r1={0.3} r2={0.24} material={mats.core} />
-            <mesh position={elbow} castShadow material={mats.joint}>
-              <sphereGeometry args={[0.3, 20, 14]} />
+            <mesh position={[shoulder[0], shoulder[1], side * 1.52]} rotation={[Math.PI / 2, 0, 0]} castShadow material={mats.bolt}>
+              <cylinderGeometry args={[0.17, 0.17, 0.14, 18]} />
+            </mesh>
+            <Limb a={shoulder} b={elbow} r1={0.34} r2={0.27} material={armMat} />
+            {/* elbow: axle disc, not a ball */}
+            <mesh position={elbow} rotation={[Math.PI / 2, 0, 0]} castShadow material={mats.joint}>
+              <cylinderGeometry args={[0.32, 0.32, 0.42, 22]} />
+            </mesh>
+            <mesh position={[elbow[0], elbow[1], elbow[2] + side * 0.24]} rotation={[Math.PI / 2, 0, 0]} castShadow material={mats.bolt}>
+              <cylinderGeometry args={[0.15, 0.15, 0.1, 18]} />
             </mesh>
             {[-0.16, 0.02, 0.2].map((f) => (
               <mesh
@@ -1271,81 +1341,146 @@ function ScorpionBody({
                   elbow[1] + (wrist[1] - elbow[1]) * f,
                   elbow[2] + (wrist[2] - elbow[2]) * f,
                 ]}
-                rotation={[0, side * 0.32, Math.PI / 2]}
+                rotation={[0, side * 0.14, Math.PI / 2]}
                 material={mats.jointRib}
               >
-                <torusGeometry args={[0.27, 0.045, 10, 24]} />
+                <torusGeometry args={[0.29, 0.05, 10, 24]} />
               </mesh>
             ))}
-            <Limb a={elbow} b={wrist} r1={0.25} r2={0.2} material={mats.core} />
+            <Limb a={elbow} b={wrist} r1={0.28} r2={0.22} material={armMat} />
             <Piston
-              a={[4.35, 1.52, side * 1.05]}
-              b={[5.95, 1.3, side * 1.78]}
+              a={[4.25, 1.62, side * 1.35]}
+              b={[5.8, 1.78, side * 2.26]}
               mats={mats}
             />
             <Piston
-              a={[5.75, 1.34, side * 1.95]}
-              b={[6.95, 1.16, side * 1.52]}
+              a={[5.6, 1.92, side * 2.36]}
+              b={[6.85, 1.62, side * 2.22]}
               mats={mats}
             />
             <mesh geometry={hoseGeos.claw[side === 1 ? 0 : 1]} castShadow material={mats.hose} />
-            {/* palm + fingers, yawed inward toward the sting's target */}
-            <group position={[7.05, 0.92, side * 1.28]} rotation={[0, -side * 0.3, 0]}>
+            {/* palm + opposed fingers, yawed inward toward the target */}
+            <group position={[6.82, 1.22, side * 2.15]} rotation={[0, -side * 0.26, 0]}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow ref={regTier(8)}>
                 <primitive object={palmGeo} attach="geometry" />
               </mesh>
-              <mesh position={[0.28, 0.3, 0]} rotation={[0, 0, -0.2]} castShadow material={mats.dark}>
-                <boxGeometry args={[0.7, 0.12, 0.56]} />
+              <mesh position={[0.3, 0.42, 0]} rotation={[0, 0, -0.2]} castShadow material={mats.dark}>
+                <boxGeometry args={[0.85, 0.14, 0.68]} />
               </mesh>
-              {[1, -1].map((f) => (
-                <mesh
-                  key={f}
-                  geometry={telsonGeo}
-                  position={[0.52, 0.02, f * 0.2]}
-                  rotation={[0, -f * 0.34, -Math.PI / 2]}
-                  scale={[0.66, 0.8, 0.9]}
-                  castShadow
-                  material={mats.bolt}
-                />
-              ))}
-              <mesh position={[0.1, 0.42, 0]} material={edgeMat}>
-                <boxGeometry args={[0.5, 0.035, 0.05]} />
+              {/* wrist axle disc on the outer face */}
+              <mesh position={[-0.55, 0.05, side * 0.5]} rotation={[Math.PI / 2, 0, 0]} castShadow material={mats.bolt}>
+                <cylinderGeometry args={[0.18, 0.18, 0.12, 18]} />
+              </mesh>
+              {/* upper finger sweeps up-forward, lower down-forward:
+                  the open pincer gap is the silhouette signature */}
+              <mesh
+                geometry={telsonGeo}
+                position={[0.5, 0.27, 0]}
+                rotation={[0, 0, -Math.PI / 2 + 0.3]}
+                scale={[0.82, 0.95, 1.05]}
+                castShadow
+                material={mats.bolt}
+              />
+              <mesh
+                geometry={telsonGeo}
+                position={[0.5, -0.27, 0]}
+                rotation={[0, 0, -Math.PI / 2 - 0.22]}
+                scale={[0.82, 0.95, 1.05]}
+                castShadow
+                material={mats.bolt}
+              />
+              {/* dark groove where the fingers root — no emissive strip */}
+              <mesh position={[0.52, 0, 0]} material={mats.vent}>
+                <boxGeometry args={[0.16, 0.62, 0.4]} />
               </mesh>
             </group>
           </group>
         );
       })}
 
-      {/* Eight legs: femur up, tibia down, pointed tarsus planted.
-          Pistons drive the knees; feet land outside the body shadow. */}
+      {/* Eight legs (round 2, C3): a real 3-segment chain per leg —
+          thick femur rising to an axle-disc knee, ribbed tibia down
+          to an ankle disc, short tarsus into a planted foot pad with
+          a toe claw and contact shadow. No ball joints, no needles.
+          Far-side legs drop a value for depth. */}
       {[1, -1].map((side) =>
         legX.map((hx, i) => {
-          const hip: V3 = [hx, 1.02, side * 0.92];
-          const knee: V3 = [hx + kneeDx[i], 1.88, side * 2.14];
-          const ankle: V3 = [hx + footDx[i], 0.42, side * 2.72];
-          const toe: V3 = [hx + footDx[i] + 0.16, 0.03, side * 2.94];
+          const hip: V3 = [hx, 1.05, side * legHipZ[i]];
+          const knee: V3 = [hx + kneeDx[i], 2.02, side * 2.3];
+          const ankle: V3 = [hx + footDx[i], 0.48, side * 2.92];
+          const toeX = hx + footDx[i] + 0.2;
+          const toeZ = side * 3.1;
+          const legMat = side === 1 ? mats.core : mats.coreFar;
+          const ribAt = (f: number): V3 => [
+            knee[0] + (ankle[0] - knee[0]) * f,
+            knee[1] + (ankle[1] - knee[1]) * f,
+            knee[2] + (ankle[2] - knee[2]) * f,
+          ];
           return (
             <group key={`${side}-${i}`}>
-              <mesh position={hip} castShadow material={mats.dark}>
-                <sphereGeometry args={[0.29, 18, 12]} />
+              {/* hip axle disc + cap */}
+              <mesh position={hip} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.dark}>
+                <cylinderGeometry args={[0.28, 0.28, 0.38, 20]} />
               </mesh>
-              <Limb a={hip} b={knee} r1={0.23} r2={0.165} material={mats.core} />
+              <mesh position={[hip[0] + 0.21, hip[1], hip[2]]} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.bolt}>
+                <cylinderGeometry args={[0.13, 0.13, 0.08, 16]} />
+              </mesh>
+              {/* femur: thick, rising out to the knee */}
+              <Limb a={hip} b={knee} r1={0.26} r2={0.19} material={legMat} />
               <mesh
-                position={[(hip[0] + knee[0]) / 2, (hip[1] + knee[1]) / 2 + 0.14, (hip[2] + knee[2]) / 2]}
-                rotation={[side * 0.5, 0, -kneeDx[i] * 0.4]}
+                position={[(hip[0] + knee[0]) / 2, (hip[1] + knee[1]) / 2 + 0.17, (hip[2] + knee[2]) / 2]}
+                rotation={[side * 0.42, 0, -kneeDx[i] * 0.35]}
                 castShadow
                 material={mats.dark}
               >
-                <boxGeometry args={[0.52, 0.09, 0.34]} />
+                <boxGeometry args={[0.66, 0.1, 0.42]} />
               </mesh>
-              <mesh position={knee} castShadow material={mats.joint}>
-                <sphereGeometry args={[0.23, 18, 12]} />
+              {/* knee axle disc + cap */}
+              <mesh position={knee} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.joint}>
+                <cylinderGeometry args={[0.24, 0.24, 0.36, 20]} />
               </mesh>
-              <Limb a={knee} b={ankle} r1={0.145} r2={0.09} material={mats.core} />
-              <Limb a={ankle} b={toe} r1={0.065} r2={0.012} material={mats.bolt} />
+              <mesh position={[knee[0] + 0.2, knee[1], knee[2]]} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.bolt}>
+                <cylinderGeometry args={[0.11, 0.11, 0.08, 16]} />
+              </mesh>
+              {/* tibia: ribbed, descending to the ankle */}
+              <Limb a={knee} b={ankle} r1={0.17} r2={0.11} material={legMat} />
+              {[0.32, 0.58].map((f) => (
+                <Limb
+                  key={f}
+                  a={ribAt(f - 0.035)}
+                  b={ribAt(f + 0.035)}
+                  r1={0.175 - f * 0.05}
+                  r2={0.175 - f * 0.05}
+                  material={mats.jointRib}
+                />
+              ))}
+              {/* ankle disc + tarsus into the pad */}
+              <mesh position={ankle} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.joint}>
+                <cylinderGeometry args={[0.145, 0.145, 0.26, 18]} />
+              </mesh>
+              <Limb a={ankle} b={[toeX - 0.08, 0.13, toeZ]} r1={0.09} r2={0.06} material={mats.bolt} />
+              {/* planted foot pad + toe claw + contact shadow */}
+              <mesh position={[toeX, 0.045, toeZ]} rotation={[0, side * 0.16, 0]} castShadow material={mats.dark}>
+                <boxGeometry args={[0.46, 0.09, 0.28]} />
+              </mesh>
+              <mesh position={[toeX + 0.34, 0.055, toeZ]} rotation={[0, 0, -Math.PI / 2]} castShadow material={mats.bolt}>
+                <coneGeometry args={[0.075, 0.32, 12]} />
+              </mesh>
+              <mesh
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[toeX + 0.05, 0.012, toeZ]}
+                scale={[0.58, 0.36, 1]}
+                renderOrder={1}
+              >
+                <circleGeometry args={[1, 28]} />
+                <meshBasicMaterial
+                  color="#0a1220" alphaMap={poolTex} transparent opacity={0.38}
+                  depthWrite={false}
+                />
+              </mesh>
               <Piston
-                a={[hx - 0.1, 0.78, side * 1.06]}
-                b={[knee[0] - 0.12, knee[1] - 0.34, side * 1.86]}
+                a={[hx - 0.12, 0.8, side * (legHipZ[i] + 0.14)]}
+                b={[knee[0] - 0.14, knee[1] - 0.36, side * 2.02]}
                 mats={mats}
               />
             </group>
@@ -1494,10 +1629,12 @@ function YardScene({
   const numeralMats = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const jointGroups = useRef<(THREE.Group | null)[]>([]);
   const telsonMeshes = useRef<(THREE.Mesh | null)[]>([]);
+  const telsonGroup = useRef<THREE.Group>(null!);
+  const tmpQ = useRef(new THREE.Quaternion());
   const tipMat = useRef<THREE.MeshStandardMaterial>(null!);
   const edgeMat = useMemo(
     () => new THREE.MeshStandardMaterial({
-      color: "#0d1c38", emissive: "#8fc0ff", emissiveIntensity: 0.35,
+      color: "#0d1c38", emissive: "#b9d6ff", emissiveIntensity: 0.35,
       roughness: 0.35, metalness: 0.2,
     }),
     [],
@@ -1549,24 +1686,23 @@ function YardScene({
   );
 
   const detailMats = useMemo(() => {
-    const steel = pbrSet("steel", [2, 1]);
+    const steel = pbrSet("steel", [3, 2]);
     const painted = (color: string, rough: number) =>
       new THREE.MeshPhysicalMaterial({
         color,
         map: steel.map,
         normalMap: steel.normalMap,
-        normalScale: new THREE.Vector2(0.5, 0.5),
+        normalScale: new THREE.Vector2(0.3, 0.3),
         aoMap: steel.arm,
-        roughnessMap: steel.arm,
-        metalnessMap: steel.arm,
+        aoMapIntensity: 0.28,
         roughness: rough,
-        metalness: 1, // ARM decides: paint texels are 0, chips are 1
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.45,
-        envMapIntensity: 0.8,
+        metalness: 0.08, // powder-coat paint, not bare metal (H1)
+        clearcoat: 0.1,
+        clearcoatRoughness: 0.52,
+        envMapIntensity: 0.58,
       });
     return {
-      dark: painted("#8fa5bf", 1.35),
+      dark: painted("#b4c6dc", 0.58),
       // Bare metal: piston rods, bolts, claw edges. Metalness 1, tight
       // roughness — the only true mirrors on the machine.
       bolt: new THREE.MeshStandardMaterial({
@@ -1582,10 +1718,12 @@ function YardScene({
       joint: new THREE.MeshStandardMaterial({
         color: "#232f42", roughness: 0.94, metalness: 0, envMapIntensity: 0.35,
       }),
-      jointRib: painted("#a9bcd4", 1.25),
-      core: painted("#5d718c", 1.55),
+      jointRib: painted("#c2d2e6", 0.55),
+      core: painted("#8ba3c0", 0.62),
+      // Far-side limbs fall back a value for depth (C3).
+      coreFar: painted("#6d84a2", 0.68),
       hose: new THREE.MeshStandardMaterial({
-        color: "#141c29", roughness: 0.72, metalness: 0, envMapIntensity: 0.5,
+        color: "#2a3648", roughness: 0.62, metalness: 0, envMapIntensity: 0.5,
       }),
     };
   }, []);
@@ -1614,13 +1752,13 @@ function YardScene({
   // Dark steel blade (round 6): low env, no emissive wash — the blue
   // lives only on the edge tubes and the needle tip.
   const telsonMat = useMemo(() => {
-    const steel = pbrSet("steel", [2, 1]);
+    const steel = pbrSet("steel", [3, 2]);
     return new THREE.MeshStandardMaterial({
-      color: "#3d5069",
+      color: "#546b88",
       normalMap: steel.normalMap,
-      normalScale: new THREE.Vector2(0.35, 0.35),
-      roughness: 0.32, metalness: 1, // bare dark steel blade
-      envMapIntensity: 1.0, emissive: "#050f22", emissiveIntensity: 0.35,
+      normalScale: new THREE.Vector2(0.3, 0.3),
+      roughness: 0.38, metalness: 0.85, // bare dark steel blade
+      envMapIntensity: 0.8, emissive: "#050f22", emissiveIntensity: 0.3,
     });
   }, []);
   const groundPbr = useMemo(() => pbrSet("concrete", [15, 15]), []);
@@ -1634,9 +1772,9 @@ function YardScene({
    *  distance, height and obliquity so nine stops feel like nine places. */
   const keys = useMemo(() => {
     const hero = mobile
-      ? { pos: new THREE.Vector3(0.2, 3.35, 25.2), look: new THREE.Vector3(0.15, 0.8, 0) }
-      : { pos: new THREE.Vector3(-0.5, 3.95, 22.4), look: new THREE.Vector3(-2.05, 3.7, 0) };
-    const dist = [15.2, 13.8, 12.4, 11.8, 12.8, 11.2, 10.2, 10.6, 11.4];
+      ? { pos: new THREE.Vector3(0.2, 3.6, 28.5), look: new THREE.Vector3(0.15, 0.6, 0) }
+      : { pos: new THREE.Vector3(-0.6, 3.9, 26.5), look: new THREE.Vector3(-2.2, 3.4, 0) };
+    const dist = [16.4, 13.8, 12.4, 11.8, 12.8, 11.2, 10.2, 10.6, 11.4];
     const yOff = [1.1, 0.3, 1.6, 0.7, 0.95, 1.8, 0.4, 1.3, 0.55];
     const lookOff = [0.4, 0.1, 0.45, 0.1, 0.05, -0.4, -0.1, 0.3, -0.35];
     const stations = segments.map((seg, i) => {
@@ -1682,8 +1820,8 @@ function YardScene({
       };
     });
     const finale = mobile
-      ? { pos: new THREE.Vector3(1.4, 2.0, 14.5), look: new THREE.Vector3(4.9, 0.15, 0) }
-      : { pos: new THREE.Vector3(1.7, 1.7, 12.4), look: new THREE.Vector3(5.0, 1.25, 0) };
+      ? { pos: new THREE.Vector3(0.2, 2.6, 18.5), look: new THREE.Vector3(5.8, 0.2, 0) }
+      : { pos: new THREE.Vector3(0.2, 2.6, 15.2), look: new THREE.Vector3(5.9, 0.95, 0) };
     return [hero, ...stations, finale];
   }, [segments, mobile]);
 
@@ -1751,20 +1889,43 @@ function YardScene({
     (skyMat.uniforms.uHorizon.value as THREE.Color).copy(skyHorizon);
     skyMat.uniforms.uWarmAmt.value =
       (j.ground === 0 ? 0.62 : j.ground === 1 ? 0.2 : 0.05) * (1 - finale);
-    hemi.current.intensity = THREE.MathUtils.lerp(ground.hemi, 0.14, finale);
-    sun.current.intensity = THREE.MathUtils.lerp(ground.sun, 0.65, finale);
+    hemi.current.intensity = THREE.MathUtils.lerp(ground.hemi, 0.2, finale);
+    sun.current.intensity = THREE.MathUtils.lerp(ground.sun, 0.85, finale);
     sun.current.color.copy(ground.sunColor).lerp(new THREE.Color("#bcd3ff"), finale);
-    rim.current.intensity = 0.95 + finale * 1.5;
-    stingLight.current.intensity = 0.35 + finale * 2.6;
+    rim.current.intensity = 0.95 + finale * 1.0;
+    stingLight.current.intensity = 0.3 + finale * 2.0;
+    // The sting light rides to the contact point as the blade plants.
+    stingLight.current.position.set(6.68 + finale * 0.68, 0.32, 0.9);
     // Emissives pushed past 1.0 so ONLY they cross the bloom threshold.
     tipMat.current.emissiveIntensity =
       0.55 + finale * 2.6 + (frozen ? 0 : Math.sin(t * 1.6) * 0.1);
-    edgeMat.emissiveIntensity = 0.5 + finale * 2.7;
+    edgeMat.emissiveIntensity = 0.45 + finale * 2.0;
+    // C1 gloss-down: at night the powder-coat stops shining like wet
+    // plastic — env and clearcoat fall with the light.
+    for (const m of [detailMats.core, detailMats.coreFar, detailMats.dark, detailMats.jointRib]) {
+      m.envMapIntensity = 0.58 * (1 - night * 0.55);
+      m.clearcoat = 0.1 * (1 - night * 0.6);
+    }
+    for (const m of tierMats[2]) {
+      const pm = m as THREE.MeshPhysicalMaterial;
+      pm.envMapIntensity = 0.62 * (1 - night * 0.5);
+      pm.clearcoat = 0.12 * (1 - night * 0.6);
+    }
+    telsonMat.envMapIntensity = 0.8 * (1 - night * 0.4);
+    // C1 THE PLANT: scrolling into the finale extends the telson and
+    // tilts the blade ~39 degrees from vertical so the needle meets
+    // the concrete at (7.36, 0) — the pool, streak and sting light
+    // are all centred on that contact, not under the body.
+    if (telsonGroup.current) {
+      tmpQ.current.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.46 * finale);
+      telsonGroup.current.quaternion.copy(tipQuat).multiply(tmpQ.current);
+      telsonGroup.current.scale.set(0.85, 0.6 + finale * 0.19, 0.85);
+    }
     scene.environmentIntensity = THREE.MathUtils.lerp(
-      j.ground === 2 ? 0.3 : 0.58, 0.2, finale,
+      j.ground === 2 ? 0.3 : 0.66, 0.26, finale,
     );
-    streakMat.current.opacity = 0.03 + finale * 0.42;
-    poolMat.current.opacity = 0.04 + finale * 0.58;
+    streakMat.current.opacity = 0.03 + finale * 0.26;
+    poolMat.current.opacity = 0.03 + finale * 0.55;
     for (const p of paintMats.current) {
       if (p?.m) p.m.opacity = p.base * (1 - night * 0.8);
     }
@@ -1777,17 +1938,17 @@ function YardScene({
     groundMat.current.roughness = 0.62 + night * 0.22;
     silhouette.color.set("#5d738f").lerp(new THREE.Color("#1a2639"), night);
     sunSprite.current.opacity = (j.ground === 0 ? 0.55 : 0.2) * (1 - finale);
-    tail.current.position.y = -0.2 * finale + (frozen ? 0 : Math.sin(t * 0.5) * 0.02);
-    tail.current.rotation.z = -0.026 * finale;
+    tail.current.position.y = -0.08 * finale + (frozen ? 0 : Math.sin(t * 0.5) * 0.02);
+    tail.current.rotation.z = -0.01 * finale;
     // Mobile hero: yaw the arc so base, busur and sting share one
     // portrait frame; unwinds as scroll travels to station 01.
     const heroAmt = mobile
       ? 1 - THREE.MathUtils.smoothstep(p, 0.05, 0.95)
       : 0;
-    tail.current.rotation.y = heroAmt * -0.36;
+    tail.current.rotation.y = heroAmt * -0.42;
     // Whole curve in one portrait frame: base, arc and sting above the
     // sheet; scale returns to 1 as the camera travels to station 01.
-    tail.current.scale.setScalar(1 - heroAmt * 0.24);
+    tail.current.scale.setScalar(1 - heroAmt * 0.3);
 
     // Segment split + active emphasis.
     explode.current = THREE.MathUtils.damp(explode.current, j.explodeTarget, 7, step);
@@ -1908,7 +2069,7 @@ function YardScene({
         intensity={0.95}
         color="#7fb0ff"
       />
-      <pointLight ref={stingLight} position={[6.55, 0.28, 2.7]} intensity={0.8} color="#7fb0ff" distance={8.5} decay={2} />
+      <pointLight ref={stingLight} position={[6.68, 0.32, 0.9]} intensity={0.8} color="#7fb0ff" distance={8.5} decay={2} />
       {/* Dawn environment: self-hosted HDRI on desktop (lighting and
           reflection only — the sky dome stays authored), Lightformer
           cards on mobile (payload) and as the loading fallback. The
@@ -2379,17 +2540,17 @@ function YardScene({
             position={joint.pos}
             quaternion={joint.quat}
           >
-            <mesh scale={[1.12, 1.6, 1.12]} castShadow material={detailMats.joint}>
-              <sphereGeometry args={[joint.r * 0.82, 28, 20]} />
+            <mesh scale={[1.18, 1.6, 1.18]} castShadow material={detailMats.joint}>
+              <sphereGeometry args={[joint.r * 0.86, 28, 20]} />
             </mesh>
-            {[-0.34, 0, 0.34].map((fy) => (
+            {[-0.36, -0.12, 0.12, 0.36].map((fy) => (
               <mesh
                 key={fy}
                 position={[0, joint.r * fy, 0]}
                 rotation={[Math.PI / 2, 0, 0]}
                 material={detailMats.jointRib}
               >
-                <torusGeometry args={[joint.r * 0.8, joint.r * 0.1, 12, 40]} />
+                <torusGeometry args={[joint.r * 0.88, joint.r * 0.11, 12, 40]} />
               </mesh>
             ))}
           </group>
@@ -2397,7 +2558,7 @@ function YardScene({
 
         {/* Telson: armoured bulb, collar, and a curved blade tapering
             to a true point with an emissive needle tip. */}
-        <group position={tipPos} quaternion={tipQuat} scale={[0.85, 0.6, 0.85]}>
+        <group ref={telsonGroup} position={tipPos} quaternion={tipQuat} scale={[0.85, 0.6, 0.85]}>
           <mesh
             geometry={armourGeometry(0.4, 0.9)}
             position={[0, 0.1, 0]}
@@ -2515,7 +2676,7 @@ function YardScene({
         <mesh
           key={`chev-${k}`}
           rotation={[-Math.PI / 2, 0, Math.PI / 4]}
-          position={[6.45 + k * 0.62, 0.016, 1.35]}
+          position={[7.36 + k * 0.62, 0.016, 1.15]}
         >
           <planeGeometry args={[0.85, 0.2]} />
           <meshBasicMaterial
@@ -2559,8 +2720,8 @@ function YardScene({
       {/* Finale light spreading on wet concrete: radial pool at the
           sting point + gradient streak dissolving toward camera.
           Alpha falls to zero on every edge — no decal rectangle. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[6.55, 0.024, 0.55]}>
-        <planeGeometry args={[7, 7]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[7.36, 0.024, 0.12]}>
+        <planeGeometry args={[4.2, 4.2]} />
         <meshBasicMaterial
           ref={poolMat}
           map={poolTex}
@@ -2570,8 +2731,8 @@ function YardScene({
           depthWrite={false}
         />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[6.55, 0.026, 3.4]}>
-        <planeGeometry args={[1.9, 6.4]} />
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[7.36, 0.026, 2.7]}>
+        <planeGeometry args={[1.7, 5.4]} />
         <meshBasicMaterial
           ref={streakMat}
           map={streakTex}
@@ -2599,7 +2760,7 @@ function YardScene({
 /* (mobile fill-rate + edge artefacts), focus rides the scroll.        */
 /* ------------------------------------------------------------------ */
 
-const FOCUS_KEYS = [22, 15, 14, 13, 15.5, 16.5, 12, 11, 11, 11.5, 11];
+const FOCUS_KEYS = [27, 16.5, 14, 13, 15.5, 16.5, 12, 11, 11, 11.5, 15.5];
 
 function CinematicPost({
   journey,
@@ -2629,16 +2790,16 @@ function CinematicPost({
       1 - THREE.MathUtils.smoothstep(p, 0.4, 1.2),
       THREE.MathUtils.smoothstep(p, 9.2, 9.9),
     );
-    dof.current.bokehScale = 1.15 + poster * 0.85;
+    dof.current.bokehScale = 0.7 + poster * 0.9;
   });
   return (
-    <EffectComposer multisampling={mobile || qa ? 0 : 4}>
+    <EffectComposer multisampling={mobile || qa ? 0 : 8}>
       <>
         {!mobile && (
           <DepthOfField
             ref={dof}
             focusDistance={22}
-            focusRange={10}
+            focusRange={14}
             bokehScale={2.4}
             height={qa ? 256 : 480}
           />
@@ -2652,7 +2813,7 @@ function CinematicPost({
         />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         <Vignette eskil={false} offset={0.32} darkness={0.5} />
-        <Noise opacity={0.028} blendFunction={BlendFunction.OVERLAY} />
+        <Noise opacity={0.02} blendFunction={BlendFunction.OVERLAY} />
         {mobile && <SMAA />}
       </>
     </EffectComposer>

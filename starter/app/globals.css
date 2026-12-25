@@ -748,3 +748,30 @@ main.is-dark .top .top-btn--solid:hover { background: #fff; }
 .fb-fin--on { fill: rgb(61 78 102 / 0.3); stroke: #2c3a50; }
 .fb-anno--big { fill: var(--ink); font-weight: 600; }
 .fb-anno { fill: #46566e; }
+
+/* ---- Round 2 (H3): hero veil is a local gradation behind the copy
+   only — the tail base and left body stay present in frame one.
+   The old diagonal fog wall deleted half the animal. ---- */
+@media (min-width: 641px) {
+  .hero::before {
+    background:
+      radial-gradient(58% 62% at 24% 72%, rgb(205 216 231 / 0.78) 0%, rgb(205 216 231 / 0.42) 55%, rgb(205 216 231 / 0) 78%),
+      linear-gradient(to top, rgb(205 216 231 / 0.42), rgb(205 216 231 / 0) 34%);
+  }
+  .gl0 .hero::before {
+    background:
+      radial-gradient(56% 60% at 23% 70%, rgb(205 216 231 / 0.82) 0%, rgb(205 216 231 / 0.4) 58%, rgb(205 216 231 / 0) 80%);
+  }
+}
+
+/* ---- Round 2 gl0: whole-machine drawing linework ---- */
+.fb-leg { fill: none; stroke: #2c3a50; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.fb-joint-disc { fill: rgb(61 78 102 / 0.35); stroke: #2c3a50; stroke-width: 1.8; }
+.fb-pad { stroke: #141e2e; stroke-width: 5; stroke-linecap: round; }
+.fb-pool { stroke: var(--lamp); stroke-width: 3; stroke-linecap: round; }
+.fb-far { opacity: 0.42; }
+.fb-spine { opacity: 0.3; }
+.fb-seg { fill: rgb(61 78 102 / 0.34); }
+
+/* gl0 annotations sit on a paper halo, never struck through by legs */
+.fb-anno { paint-order: stroke; stroke: rgb(205 216 231 / 0.9); stroke-width: 4px; stroke-linejoin: round; }

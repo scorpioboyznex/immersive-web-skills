@@ -579,7 +579,7 @@ export default function Page() {
           <InstallCommand />
           <p className="hero-hint">
             {gl === false
-              ? "3D is off here — the tail is a technical drawing and every word still reads. "
+              ? "3D is off here — the whole machine is a technical drawing and every word still reads. "
               : "Drag the tail sideways to split it. "}
             Scroll: 01 → 09, then the sting plants the command.
           </p>
