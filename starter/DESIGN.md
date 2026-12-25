@@ -1,4 +1,4 @@
-# DESIGN.md — immersive-web-skills starter / showcase (rebuild 25 Dec 2026)
+# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 2, 25 Dec 2026)
 
 ## Concept (one sentence, allowed to fail)
 A dawn test yard: a three-storey matte-steel scorpion tail arcs over wet
@@ -34,17 +34,18 @@ floating bar — yet reachable in five seconds from hero and header.
 Three things deliberately NOT done (that a template would do):
 1. No bench/index/demo panel, no 3-column cards — scroll travel is the only
    navigation through the nine skills, with a numbered rail to jump.
-2. No floating command bar, no transparent header, no pill buttons — the
-   header is solid paper always; install lives in the hero flow and the
-   finale; one radius language (2px) everywhere.
-3. No serif display, no decorative mono — one grotesk (Archivo) for display
-   and text; IBM Plex Mono only for real data (install command, station
-   numbers, live FPS/DPR readout).
+2. No floating command bar, no pill buttons, no white chrome boxes — the
+   header and rail dissolve into the scene (dawn scrim, slim ticks) and turn
+   ink-dark with the finale; install lives in the hero flow and the finale;
+   one radius language (2px) everywhere.
+3. No serif display, no decorative mono — Archivo squeezed to condensed
+   yard signage for display, quiet grotesk body; IBM Plex Mono only for real
+   data (install command, station numbers, live FPS/DPR readout).
 
 ## Type
-- One family: **Archivo** (variable, width axis) weight 400–600 for display
-  and text. Hierarchy from size and space, not font changes. Self-hosted via
-  `next/font/google` subset.
+- One family: **Archivo** (variable, width axis). Display is condensed
+  (font-stretch 72%), uppercase, weight ~640 — yard signage; body is the
+  regular grotesk. Self-hosted via `next/font/google` subset.
 - Data only: **IBM Plex Mono** — install command, station numbers, readouts.
 - Hero clamp(2.5rem, 5.2vw, 4.75rem) weight 500, tracking −0.02em, leading
   1.02. Station name ~34px, station number 64px weight 600. Body 17px/1.6,
@@ -66,10 +67,14 @@ and still stays under the 10% ration for the whole page.
 ## Shape & material
 - One radius language: 2px sharp corners everywhere. No pills.
 - Borders are 1px hairlines in steel at low alpha, never neon.
-- Real material: matte powder-coat steel segments (high roughness, low
-  metalness, dorsal ridge fins, dark seams) over wet concrete with painted
-  yard lines and nine station markers; fog eats the horizon. No stars, no
-  particles, no chrome mirror.
+- Real material: authored armour segments — angular shield cross-section
+  swept through bevel stations, raised dorsal deck plate, swept blade,
+  lateral armour plates, hex bolts, vent slits, bellows joints closing every
+  gap — in satin machined steel (brushed/cast procedural skin, dawn
+  environment) over slab-jointed concrete with painted ring, centreline
+  dashes, station numerals and hazard chevrons; hangar silhouettes, light
+  poles, fence and a low sun make the horizon. No stars, no particles, no
+  chrome mirror, no capsules.
 - Silhouette gate: the tail must read as a scorpion tail at 64px solid black
   before any material is judged — giant cropped arc, exponential taper,
   oversized telson blade pointing at the ground.

@@ -3,23 +3,33 @@
 /**
  * The designed 2D state (?gl=0, software GPU, no WebGL) and the hero
  * poster that paints before the three.js chunk arrives: the same tail as a
- * technical silhouette drawing on dawn fog. Nine segments, dorsal ridge
- * fins, oversized telson blade, yard line and station markers. If this
- * silhouette does not read at 64px, the 3D one would not either.
+ * technical drawing — angular armour-plate linework, bevel lines, rivets,
+ * bellows joints, centreline, dimension line, leader annotations, hatched
+ * ground. It lives in its own safe zone (right on desktop, top on mobile)
+ * so no stroke ever crosses a word: every word still reads, provably.
  */
 
-// Segment centres along the tail arc, viewBox 800×520, ground at y=468.
+// Segment centres along the tail arc, viewBox 800×560, ground at y=452.
 const SEGMENTS = [
-  { x: 92, y: 398, rx: 52, ry: 74, rot: -14 },
-  { x: 128, y: 288, rx: 46, ry: 68, rot: -24 },
-  { x: 196, y: 196, rx: 40, ry: 62, rot: -38 },
-  { x: 292, y: 132, rx: 35, ry: 57, rot: -54 },
-  { x: 404, y: 102, rx: 30, ry: 52, rot: -72 },
-  { x: 516, y: 108, rx: 26, ry: 48, rot: -92 },
-  { x: 612, y: 148, rx: 22, ry: 44, rot: -112 },
-  { x: 680, y: 218, rx: 19, ry: 40, rot: -130 },
-  { x: 720, y: 302, rx: 16, ry: 36, rot: -148 },
+  { x: 96, y: 384, rx: 50, ry: 72, rot: -14 },
+  { x: 132, y: 276, rx: 44, ry: 66, rot: -24 },
+  { x: 198, y: 186, rx: 38, ry: 60, rot: -38 },
+  { x: 294, y: 124, rx: 33, ry: 55, rot: -54 },
+  { x: 404, y: 96, rx: 28, ry: 50, rot: -72 },
+  { x: 514, y: 102, rx: 24, ry: 46, rot: -92 },
+  { x: 610, y: 140, rx: 21, ry: 42, rot: -112 },
+  { x: 678, y: 210, rx: 18, ry: 38, rot: -130 },
+  { x: 718, y: 292, rx: 15, ry: 34, rot: -148 },
 ] as const;
+
+/** Angular shield outline — flat dorsal deck, bevelled shoulders, keel. */
+function shield(rx: number, ry: number, s = 1) {
+  const pts: [number, number][] = [
+    [-0.42, -1], [0.42, -1], [0.94, -0.52], [1, 0.18],
+    [0.55, 0.82], [0, 1], [-0.55, 0.82], [-1, 0.18], [-0.94, -0.52],
+  ];
+  return pts.map(([x, y]) => `${(x * rx * s).toFixed(1)},${(y * ry * s).toFixed(1)}`).join(" ");
+}
 
 export default function Fallback2D({
   active = -1,
@@ -31,68 +41,146 @@ export default function Fallback2D({
   return (
     <svg
       className="fallback-svg"
-      viewBox="0 0 800 520"
+      viewBox="0 0 800 560"
       role={poster ? undefined : "img"}
       aria-label={
         poster
           ? undefined
-          : "Technical drawing of the nine-segment steel tail over the test yard"
+          : "Technical drawing of the nine-segment armoured steel tail over the test yard"
       }
       aria-hidden={poster || undefined}
     >
-      {/* horizon + yard markings */}
-      <line x1="0" y1="468" x2="800" y2="468" className="fb-ground" />
-      <line x1="40" y1="492" x2="760" y2="492" className="fb-yardline" />
+      <defs>
+        <pattern id="fb-hatch" width="9" height="9" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="0" y2="9" className="fb-hatch-line" />
+        </pattern>
+      </defs>
+
+      {/* faint construction grid */}
+      {[120, 240, 360].map((y) => (
+        <line key={y} x1="16" y1={y} x2="784" y2={y} className="fb-grid" />
+      ))}
+
+      {/* spine centreline, dash-dot */}
+      <path
+        d="M96 452 C84 348 124 232 222 160 C332 86 500 72 596 132 C674 184 722 282 734 380"
+        className="fb-spine"
+      />
+
+      {/* segments: armour plate + inner bevel + rivets + seam + blade */}
+      {SEGMENTS.map((s, i) => {
+        const on = i === active;
+        return (
+          <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}>
+            {/* dorsal blade */}
+            <polygon
+              points={`${s.rx * 0.55},${-s.ry * 0.72} ${s.rx * 1.85},${-s.ry * 0.08} ${s.rx * 0.72},${s.ry * 0.34}`}
+              className={on ? "fb-fin fb-fin--on" : "fb-fin"}
+            />
+            <polygon points={shield(s.rx, s.ry)} className={on ? "fb-seg fb-seg--on" : "fb-seg"} />
+            <polygon points={shield(s.rx, s.ry, 0.74)} className="fb-bevel" />
+            {/* deck plate line */}
+            <line x1={-s.rx * 0.42} y1={-s.ry * 0.86} x2={s.rx * 0.42} y2={-s.ry * 0.86} className="fb-bevel" />
+            {/* seam */}
+            <line
+              x1={-s.rx * 0.97} y1={s.ry * 0.52}
+              x2={s.rx * 0.97} y2={s.ry * 0.52}
+              className={on ? "fb-seam fb-seam--on" : "fb-seam"}
+            />
+            {/* rivets */}
+            {[
+              [-0.62, -0.42], [0.62, -0.42], [-0.72, 0.3], [0.72, 0.3],
+            ].map(([fx, fy], k) => (
+              <circle key={k} cx={fx * s.rx} cy={fy * s.ry} r="2.6" className="fb-rivet" />
+            ))}
+            {/* vent slits */}
+            {[-0.18, 0.02, 0.22].map((fy) => (
+              <line
+                key={fy}
+                x1={-s.rx * 0.3} y1={fy * s.ry}
+                x2={s.rx * 0.3} y2={fy * s.ry}
+                className="fb-vent"
+              />
+            ))}
+          </g>
+        );
+      })}
+
+      {/* bellows joints between segments */}
+      {SEGMENTS.slice(0, 8).map((s, i) => {
+        const n = SEGMENTS[i + 1];
+        const mx = (s.x + n.x) / 2;
+        const my = (s.y + n.y) / 2;
+        return (
+          <g key={`joint-${i}`}>
+            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.52} className="fb-joint" />
+            <circle cx={mx} cy={my} r={Math.min(s.rx, n.rx) * 0.34} className="fb-joint" />
+          </g>
+        );
+      })}
+
+      {/* telson: angular bulb + blade to the ground point */}
+      <g transform="translate(732 344) rotate(-12)">
+        <polygon points={shield(23, 33)} className="fb-seg" />
+        <polygon points={shield(23, 33, 0.72)} className="fb-bevel" />
+        <polygon points="-13,24 13,24 0,108" className="fb-blade" />
+        <line x1="0" y1="24" x2="0" y2="108" className="fb-bevel" />
+        <circle cx="0" cy="108" r="5" className="fb-tip" />
+      </g>
+
+      {/* plinth, hatched section */}
+      <polygon points="44,452 150,452 128,398 66,398" className="fb-base" />
+      <line x1="58" y1="424" x2="138" y2="424" className="fb-bevel" />
+
+      {/* ground line + section hatch */}
+      <line x1="8" y1="452" x2="792" y2="452" className="fb-ground" />
+      {Array.from({ length: 26 }, (_, i) => (
+        <line
+          key={i}
+          x1={20 + i * 30} y1="452"
+          x2={8 + i * 30} y2="466"
+          className="fb-hatch-tick"
+        />
+      ))}
+
+      {/* dimension line: nine stations */}
+      <line x1="96" y1="486" x2="718" y2="486" className="fb-dim" />
+      <polygon points="96,486 108,482 108,490" className="fb-dim-head" />
+      <polygon points="718,486 706,482 706,490" className="fb-dim-head" />
       {SEGMENTS.map((s, i) => (
-        <g key={`mark-${i}`}>
+        <g key={`dim-${i}`}>
+          <line x1={s.x} y1="478" x2={s.x} y2="494" className="fb-dim" />
           <circle
-            cx={s.x}
-            cy={492}
-            r={i === active ? 6 : 4}
+            cx={s.x} cy="486"
+            r={i === active ? 5.5 : 3.5}
             className={i === active ? "fb-marker fb-marker--on" : "fb-marker"}
           />
-          <text x={s.x} y={514} textAnchor="middle" className="fb-num">
+          <text x={s.x} y="518" textAnchor="middle" className="fb-num">
             {String(i + 1).padStart(2, "0")}
           </text>
         </g>
       ))}
+      <text x="407" y="542" textAnchor="middle" className="fb-anno">
+        NINE SEGMENTS · ONE SKILL EACH
+      </text>
 
-      {/* spine centreline */}
-      <path
-        d="M92 470 C80 360 120 240 220 168 C330 92 500 78 596 140 C676 192 724 290 736 392"
-        className="fb-spine"
-      />
-
-      {/* segments with dorsal ridge fins */}
-      {SEGMENTS.map((s, i) => (
-        <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}>
-          <polygon
-            points={`0 ${-s.ry * 0.55} ${s.rx * 1.55} ${-s.ry * 0.1} ${s.rx * 0.4} ${s.ry * 0.42}`}
-            className={i === active ? "fb-fin fb-fin--on" : "fb-fin"}
-          />
-          <ellipse
-            rx={s.rx}
-            ry={s.ry}
-            className={i === active ? "fb-seg fb-seg--on" : "fb-seg"}
-          />
-          <line
-            x1={-s.rx * 0.92}
-            y1={s.ry * 0.52}
-            x2={s.rx * 0.92}
-            y2={s.ry * 0.52}
-            className={i === active ? "fb-seam fb-seam--on" : "fb-seam"}
-          />
-        </g>
-      ))}
-
-      {/* telson: bulb + oversized blade pointing at the ground */}
-      <g transform="translate(734 352) rotate(-14)">
-        <ellipse rx="24" ry="34" className="fb-seg" />
-        <polygon points="-13 18 13 18 0 104" className="fb-blade" />
-        <circle cx="0" cy="104" r="5" className="fb-tip" />
+      {/* leader annotations */}
+      <g className="fb-leader">
+        <line x1="404" y1="52" x2="404" y2="30" />
+        <line x1="404" y1="30" x2="470" y2="30" />
       </g>
-      {/* base planted in the concrete */}
-      <polygon points="48 468 140 468 118 408 72 408" className="fb-base" />
+      <text x="478" y="34" className="fb-anno">ARMOUR PLATE · BEVELLED</text>
+      <g className="fb-leader">
+        <line x1="644" y1="176" x2="700" y2="128" />
+        <line x1="700" y1="128" x2="742" y2="128" />
+      </g>
+      <text x="742" y="118" textAnchor="end" className="fb-anno">BELLOWS JOINT</text>
+      <g className="fb-leader">
+        <line x1="736" y1="404" x2="690" y2="428" />
+      </g>
+      <text x="682" y="432" textAnchor="end" className="fb-anno">TELSON BLADE</text>
+      <text x="16" y="34" className="fb-anno">FIG. 01 — DAWN TEST YARD</text>
+      <text x="16" y="54" className="fb-anno fb-anno--dim">SCALE — THREE STOREYS</text>
     </svg>
   );
 }

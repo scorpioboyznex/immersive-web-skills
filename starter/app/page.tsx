@@ -34,7 +34,7 @@ const STATIONS = [
   },
   {
     group: "Build", name: "Performance",
-    desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail and watch the measured frame rate — not a bundle report.",
+    desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail; the frame rate is measured on your GPU, never printed from a report.",
     spec: "LCP under 2.0s · CLS under 0.05 · INP under 100ms",
   },
   {
@@ -59,12 +59,12 @@ const STATIONS = [
   },
 ] as const;
 
-const TIERS: { label: string; name: string }[] = [
-  { label: "T0", name: "blueprint" },
-  { label: "T1", name: "flat" },
-  { label: "T2", name: "powder-coat" },
-  { label: "T3", name: "frosted" },
-  { label: "T4", name: "obsidian" },
+const TIERS: { label: string; name: string; note: string }[] = [
+  { label: "T0", name: "Blueprint", note: "wireframe drawing" },
+  { label: "T1", name: "Flat matte", note: "no reflections" },
+  { label: "T2", name: "Machined steel", note: "dawn environment" },
+  { label: "T3", name: "Frosted glass", note: "transmission skin" },
+  { label: "T4", name: "Obsidian", note: "blue seams lit" },
 ];
 
 const GROUNDS = ["Dawn fog", "Paper", "Night ink"] as const;
@@ -108,7 +108,8 @@ export default function Page() {
   const [frame375, setFrame375] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
   const [yardReady, setYardReady] = useState(false);
-  const [readout, setReadout] = useState({ fps: 0, dpr: 1 });
+  const [readout, setReadout] = useState({ fps: 0, dpr: 1, software: false });
+  const [dark, setDark] = useState(false);
   const [shipDone, setShipDone] = useState<boolean[]>([true, false, false, false]);
 
   const journey = useRef(newJourney());
@@ -141,9 +142,20 @@ export default function Page() {
           }
         }
       journey.current.progress = progress;
-      const station = progress > 9.4 ? 8 : Math.min(8, Math.max(0, Math.round(progress) - 1));
+      // Rail state from the section whose centre is nearest the viewport
+      // centre — deterministic at every scroll position, station 09
+      // included (round-1 audit bug: rail said 01 over the Ship card).
+      let nearest = 0;
+      let best = Infinity;
+      centres.forEach((c, idx) => {
+        const d = Math.abs(c - y);
+        if (d < best) { best = d; nearest = idx; }
+      });
+      const station = Math.min(8, Math.max(0, nearest - 1));
       journey.current.active = station;
       setActive((prev) => (prev === station ? prev : station));
+      const isDark = progress > 9.15;
+      setDark((prev) => (prev === isDark ? prev : isDark));
       journey.current.invalidate?.();
     };
     onScroll();
@@ -164,6 +176,8 @@ export default function Page() {
   }, [tierUi, tierRender]);
 
   useEffect(() => {
+    if (ground === 2) setDark(true);
+    else if (journey.current.progress <= 9.15) setDark(false);
     journey.current.ground = ground;
     journey.current.shader = shader;
     journey.current.explodeTarget = split ? 1 : 0;
@@ -174,7 +188,15 @@ export default function Page() {
   useEffect(() => {
     if (!gl) return;
     const id = window.setInterval(() => {
-      setReadout({ fps: journey.current.fps, dpr: journey.current.dpr });
+      setReadout({
+        fps: journey.current.fps,
+        dpr: journey.current.dpr,
+        software: journey.current.software,
+      });
+      // Belt and braces: the rail can never lag the journey state.
+      setActive((prev) =>
+        prev === journey.current.active ? prev : journey.current.active,
+      );
     }, 600);
     return () => window.clearInterval(id);
   }, [gl]);
@@ -317,14 +339,22 @@ export default function Page() {
                 >
                   <span className="tier-label">{t.label}</span>
                   <span className="tier-name">{t.name}</span>
+                  <span className="tier-note">{t.note}</span>
                 </button>
               ))}
             </div>
             <p className="readout" aria-live="polite">
               {gl === false
                 ? "3D off, blueprint shown. Tier switcher disabled, nothing to render."
-                : `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name} · ${readout.fps || "—"} fps measured · dpr ${readout.dpr.toFixed(2)} · ?gl=0 always works`}
+                : readout.software
+                  ? `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name.toLowerCase()} · software renderer here, so no fps is claimed · dpr ${readout.dpr.toFixed(2)}`
+                  : readout.fps >= 24
+                    ? `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name.toLowerCase()} · ${readout.fps} fps measured on your GPU · dpr ${readout.dpr.toFixed(2)}`
+                    : readout.fps > 0
+                      ? `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name.toLowerCase()} · under 24 fps on this device — drop a tier · dpr ${readout.dpr.toFixed(2)}`
+                      : `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name.toLowerCase()} · measuring frame rate · dpr ${readout.dpr.toFixed(2)}`}
             </p>
+            <p className="demo-note">?gl=0 always works — the drawing is the floor, not an error.</p>
           </div>
         );
       case 5:
@@ -396,8 +426,8 @@ export default function Page() {
               ))}
             </div>
             <p className="specimen">
-              Archivo carries display and text; hierarchy comes from size.
-              Glow stays under ten percent of the surface.
+              Archivo condensed carries the yard signage; the grotesk body
+              stays quiet. Glow stays under ten percent of the surface.
             </p>
           </div>
         );
@@ -429,7 +459,7 @@ export default function Page() {
   };
 
   return (
-    <main>
+    <main className={`${gl === false ? "gl0" : ""} ${dark ? "is-dark" : ""}`}>
       {/* One fixed yard behind everything; silhouette poster paints first. */}
       <div className="yard" aria-hidden>
         {gl === true ? (
@@ -477,10 +507,12 @@ export default function Page() {
             className="top-btn"
             onClick={togglePaused}
             aria-pressed={frozen}
+            aria-label={reduced ? "Motion reduced by your system" : paused ? "Resume motion" : "Pause motion"}
             disabled={reduced}
             title={reduced ? "Your system asks for reduced motion" : undefined}
           >
-            {reduced ? "Motion reduced" : paused ? "Resume motion" : "Pause motion"}
+            {reduced ? "Motion reduced" : paused ? "Resume" : "Pause"}
+            <span className="top-btn-wide">{" motion"}</span>
           </button>
           <a className="top-btn" href={REPO}>
             GitHub
@@ -505,9 +537,13 @@ export default function Page() {
             aria-current={active === i ? "true" : undefined}
             onClick={() => goTo(i + 1)}
           >
-            {String(i + 1).padStart(2, "0")}
+            <span className="rail-num">{String(i + 1).padStart(2, "0")}</span>
+            <span className="rail-tick" aria-hidden />
           </button>
         ))}
+        <span className="rail-count" aria-hidden>
+          {String(active + 1).padStart(2, "0")} / 09
+        </span>
       </nav>
 
       <section
@@ -537,16 +573,24 @@ export default function Page() {
             Scroll: 01 → 09, then the sting plants the command.
           </p>
         </div>
+        <div className="scroll-cue" aria-hidden>
+          <span>Scroll</span>
+          <span className="scroll-cue-line" />
+          <span>01 → 09</span>
+        </div>
       </section>
 
       {STATIONS.map((s, i) => (
         <section
           key={s.name}
-          className={i % 2 === 0 ? "station station--left" : "station station--right"}
+          className={`station ${i % 2 === 0 ? "station--left" : "station--right"} station--v${i % 3}${i === 3 || i === 8 ? " station--dark" : ""}`}
           aria-label={`Station ${i + 1}: ${s.name}`}
           ref={(el) => { sections.current[i + 1] = el; }}
         >
           <article className="panel">
+            <span className="panel-ghost" aria-hidden>
+              {String(i + 1).padStart(2, "0")}
+            </span>
             <p className="panel-group">
               {s.group} · {String(i + 1).padStart(2, "0")} of 09
             </p>

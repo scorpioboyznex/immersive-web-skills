@@ -8,7 +8,7 @@
  * to force WebGL — exactly what that flag exists for.
  */
 import { chromium } from "playwright-core";
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -46,10 +46,12 @@ const shots = [
   { name: "desktop-1440-hero.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 0 },
   { name: "desktop-1440-station01.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 1 },
   { name: "desktop-1440-station05.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 5 },
+  { name: "desktop-1440-station04.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 4 },
   { name: "desktop-1440-station09.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 9 },
   { name: "desktop-1440-finale.png", width: 1440, height: 900, url: `${BASE}/?gl=1`, at: 10 },
   { name: "mobile-375-hero.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 0 },
   { name: "mobile-375-station01.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 1 },
+  { name: "mobile-375-station05.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 5 },
   { name: "mobile-375-finale.png", width: 375, height: 812, url: `${BASE}/?gl=1`, at: 10 },
   { name: "desktop-1440-gl0.png", width: 1440, height: 900, url: `${BASE}/?gl=0`, at: 0 },
   { name: "mobile-375-gl0.png", width: 375, height: 812, url: `${BASE}/?gl=0`, at: 1 },
@@ -74,7 +76,10 @@ for (const shot of only ? shots.filter((s) => only.includes(s.name)) : shots) {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(shot.url, { waitUntil: "networkidle" });
   if (shot.url.includes("gl=1")) {
-    await page.waitForSelector(".yard canvas", { timeout: 30000 });
+    await page.waitForSelector(".yard canvas", { timeout: 60000 });
+  } else {
+    // ?gl=0: wait until the fallback state is committed, not the poster.
+    await page.waitForSelector("main.gl0", { timeout: 60000 });
   }
   await page.waitForTimeout(2000);
   if (shot.at > 0) {
@@ -83,20 +88,28 @@ for (const shot of only ? shots.filter((s) => only.includes(s.name)) : shots) {
       const el = sections[index];
       if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
     }, shot.at);
-    // Camera glide + material settle on the software renderer.
-    await page.waitForTimeout(2400);
+    // Camera glide + material settle on the software renderer. Motion is
+    // NOT paused for the shot: the header must read as a first visitor
+    // sees it ("Pause motion"), and damping runs on real elapsed time.
+    await page.waitForTimeout(3400);
+    // The rail must show the station being shot — wait for React to commit
+    // it on the starved software renderer instead of photographing lag.
+    const want = String(Math.min(shot.at, 9)).padStart(2, "0");
+    await page.waitForFunction(
+      (w) => document.querySelector(".rail-btn.on .rail-num")?.textContent === w,
+      want,
+      { timeout: 60000 },
+    ).catch(() => console.log(`${shot.name} rail-wait timeout (want ${want})`));
   }
-  await page.evaluate(() => {
-    const btn = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Pause motion",
-    );
-    btn?.click();
+  await page.waitForTimeout(600);
+  // CDP capture directly: page.screenshot() waits for a stable frame,
+  // which a 1fps software renderer may not offer for minutes.
+  const cdp = await page.context().newCDPSession(page);
+  const { data } = await cdp.send("Page.captureScreenshot", {
+    format: "png",
+    fromSurface: false,
   });
-  await page.waitForTimeout(900);
-  await page.screenshot({
-    path: join(OUT, PREFIX + shot.name),
-    timeout: 180000,
-  });
+  await writeFile(join(OUT, PREFIX + shot.name), Buffer.from(data, "base64"));
   console.log(
     `${PREFIX + shot.name}  console-errors=${errors.length}${errors.length ? " :: " + errors.join(" | ") : ""}`,
   );

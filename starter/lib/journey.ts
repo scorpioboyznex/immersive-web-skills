@@ -24,6 +24,8 @@ export interface JourneyState {
   fps: number;
   /** Effective device pixel ratio, written by the scene. */
   dpr: number;
+  /** True on a software rasteriser (headless QA) — fps is not a device result. */
+  software: boolean;
   /** Scene registers its invalidate so scroll can wake a demand frameloop. */
   invalidate: (() => void) | null;
   /** Page registers station navigation for segment clicks. */
@@ -40,6 +42,7 @@ export const newJourney = (): JourneyState => ({
   hover: -1,
   fps: 0,
   dpr: 1,
+  software: false,
   invalidate: null,
   onPick: null,
 });
