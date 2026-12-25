@@ -3,17 +3,19 @@
 The showcase site for [immersive-web-skills](../README.md), built with the
 skills it ships. If the page looks like a template, the repo has failed its
 own audit — that is the point of keeping the proof in the same repo.
+Live: https://immersive-web-skills.vercel.app
 
-Concept: a dawn test yard. A complete mechanical scorpion — authored
-armour body, piston claws, eight jointed legs, three-storey tail — stands
-on wet concrete in blue-grey fog, lit by a self-hosted dawn HDRI with real
-CC0 PBR steel/concrete (provenance in `public/assets/LICENSES.md`) and a
-tiered cinematic post chain (selective bloom, desktop DOF, ACES once,
-vignette, grain). Scrolling drives the camera along the tail's nine
-segments — each one a station that runs one skill — until the sting lights
-blue and plants the install command in the ground. Full art direction in
-[`DESIGN.md`](DESIGN.md). Kill-switches: `?gl=0` 2D blueprint, `?post=0`
-ungraded scene for weak GPUs.
+Concept: **THE NINE-THREAD LOOM**. A monumental black-steel loom in a dark
+room weaves a website as bone cloth toward the viewer — nine threads, nine
+punched pattern cards, one blue thread. A pattern card is the first
+program: a pattern any machine can run, like a skill any AI can run. Every
+scroll is one shuttle pass that weaves one skill into the cloth; the
+finale cuts the cloth free and its stitched label is the install command.
+The mark — nine pattern-card holes, one blue thread through the middle —
+is the same in the favicon, header, giant card in the scene, finale label,
+README banner, and OG image. Full art direction in [`DESIGN.md`](DESIGN.md).
+Kill-switch: `?gl=0` renders a designed loom elevation instead of WebGL;
+`?gl=1` forces WebGL for QA.
 
 ![Desktop 1440](docs/desktop-1440-hero.png)
 ![Mobile 375](docs/mobile-375-hero.png)
@@ -24,36 +26,46 @@ ungraded scene for weak GPUs.
 npm install
 npm run dev        # http://localhost:3000
 npm run build      # production build
+npm run typecheck  # tsc --noEmit
 npm run screenshot # real-render proof shots into docs/ (needs the server running)
 ```
 
 ## What to steal from this starter
 
 - **Art direction before code** — [`DESIGN.md`](DESIGN.md) holds the
-  one-sentence concept, the bold decision, type/colour/motion systems.
-  Read it before touching a component.
-- **One fixed canvas, scroll travel** (`components/Yard.tsx`,
-  `lib/journey.ts`) — the camera rides a spline along the object; HTML
-  panels carry the text; stopping scroll stops the scene.
+  one-sentence concept, the bold decision, type/colour/material/motion
+  systems. Read it before touching a component.
+- **One fixed canvas, scroll travel** (`components/Loom.tsx`,
+  `lib/journey.ts`) — the camera rides a keyframed route around the loom;
+  HTML text sits in the room, never in panels; stopping scroll stops the
+  scene. The cloth is a procedural weave shader (plain/twill/satin, nine
+  bands); warp threads, reed teeth, bolts, and card holes are instanced.
+- **Zero asset files** — no model, HDRI, or texture files at all. Glow is
+  emissive + one additive sprite; there is no post-processing chain, on
+  desktop or mobile. Dependencies are only Next, React, three, and
+  @react-three/fiber.
 - **Tiered WebGL** (`lib/motion.ts`) — `?gl=0` kill-switch, `?gl=1` QA
-  force, software-renderer GPU gate, and a designed 2D silhouette fallback
-  (`components/Fallback2D.tsx`) that is also the LCP poster.
+  force, software-renderer GPU gate before the three.js chunk loads, and
+  a designed 2D loom elevation (`components/Fallback2D.tsx`) that is also
+  the LCP poster.
 - **One motion gate** — `motionAllowed({ reduced, paused, hidden, inView })`
   drives idle/glide/shader; pause persists in localStorage; reduced-motion
   snaps to stations with final values written.
-- **Stations that run the skill** — ground switch, segment split, real
-  pause, shader skin, tier switcher with measured FPS/DPR, a true 375px
-  frame, rubric bars, live design tokens, ship checklist.
-- **No external HDR** — the PBR environment is built from drei
-  `Lightformer`s in-scene, so first paint never waits on a CDN.
-- **375px composed, not stacked** — portrait camera reframe, solid paper
-  sheet, rail in the thumb zone, targets ≥44px, DPR cap 1.5.
+- **Stations that run the skill** — weave-pattern switch, loom explode,
+  real pause, shader band, tier switcher with measured FPS/DPR (software
+  renderers claim no fps), a true 375px frame, rubric tension threads,
+  live design tokens, ship checklist as pattern-card holes.
+- **375px composed, not stacked** — portrait loom, headline above the
+  frame, station text as a full-bleed bone cloth label, pattern-card rail
+  in the thumb zone, targets ≥44px, DPR cap 1.5.
 
 ## Stack
 
-Next.js (App Router) · React · three.js · React Three Fiber · drei ·
-Archivo + IBM Plex Mono (self-hosted via `next/font`).
+Next.js (App Router) · React · three.js · React Three Fiber ·
+Bricolage Grotesque + Archivo + IBM Plex Mono (OFL, self-hosted via
+`next/font`). Deploy config: `vercel.json` (framework only; the Vercel
+project root directory is `starter/`).
 
-Licences: this starter is MIT. three.js, R3F and drei are MIT.
-GSAP — referenced by skill 03, not used in this starter — is under
+Licences: this starter is MIT. three.js and R3F are MIT. Fonts are SIL
+OFL. GSAP — referenced by skill 03, not used in this starter — is under
 GreenSock's Standard License, **not** MIT.

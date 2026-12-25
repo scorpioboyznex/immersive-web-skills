@@ -1,10 +1,10 @@
 <div align="center">
 
-![immersive-web-skills](docs/hero-banner.webp)
+![immersive-web-skills — nine pattern-card holes, one blue thread, a loom weaving a website in space](docs/hero-banner.png)
 
 # immersive-web-skills
 
-**Vibe code an Awwwards-grade 3D website. With any AI. That survives a phone.**
+**Weave a website in space. Nine skills. Any AI. One pattern card.**
 
 Nine lean skills, copy-paste prompts, per-AI templates, and a production Next.js + React Three Fiber starter — so Claude, Codex, Antigravity, Cursor, Copilot, or Gemini builds immersive 3D that looks art-directed, not AI-generated.
 
@@ -42,7 +42,7 @@ Catalogs of hundreds of skills make AI pick the wrong one. This is a lean system
 
 ## The starter is the proof
 
-[`starter/`](starter/) is a working Next.js + R3F site built with these skills: a cast-metal knot measured like a technical drawing, live GL/DPR/motion readouts, GPU gate before the three.js chunk loads, `?gl=0` blueprint fallback, pause-able motion, composed 375px layout.
+[`starter/`](starter/) is a working Next.js + R3F site built with these skills — and it is the proof, not a screenshot of one: a monumental loom in a dark room weaving a website as bone cloth, nine pattern cards, one blue thread. Every scroll runs one shuttle pass that weaves one skill into the cloth; the finale cuts it free and the cloth label is the install command. One procedural canvas (no model, HDRI, or texture files), live FPS/DPR readout, GPU gate before the three.js chunk loads, `?gl=0` loom-elevation fallback, pause-able motion, composed 375px portrait layout. Live: https://immersive-web-skills.vercel.app
 
 ```bash
 cd starter && npm install && npm run dev

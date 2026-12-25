@@ -87,7 +87,7 @@ for (const shot of only ? shots.filter((x) => only.includes(x.name)) : shots) {
     currentUrl = shot.url;
     currentMobile = shot.width < 640;
     if (shot.url.includes("gl=1")) {
-      await page.waitForSelector(".yard canvas", { timeout: 60000 });
+      await page.waitForSelector(".stage canvas", { timeout: 60000 });
     } else {
       await page.waitForSelector("main.gl0", { timeout: 60000 });
     }
@@ -106,11 +106,7 @@ for (const shot of only ? shots.filter((x) => only.includes(x.name)) : shots) {
       want, { timeout: 30000 },
     ).catch(() => console.log(`${shot.name} rail-wait timeout (want ${want})`));
   }
-  if (shot.at === 10) {
-    await page.waitForSelector("main.is-dark", { timeout: 30000 })
-      .catch(() => console.log(`${shot.name} dark-wait timeout`));
-    await page.waitForTimeout(900);
-  }
+  if (shot.at === 10) await page.waitForTimeout(900);
   await page.waitForTimeout(500);
   const cdp = await page.context().newCDPSession(page);
   const { data } = await cdp.send("Page.captureScreenshot", {

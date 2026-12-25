@@ -2,20 +2,17 @@
   "name": "immersive-web-skills-starter",
   "version": "0.1.0",
   "private": true,
-  "description": "Living proof for immersive-web-skills: Next.js + React Three Fiber showcase with tiered WebGL gates.",
+  "description": "Living proof for immersive-web-skills: a nine-thread loom weaving a website in space. Next.js + React Three Fiber, one procedural canvas, tiered WebGL gates.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@react-three/postprocessing": "^3.2.2",
-    "motion": "^15.0.3",
     "next": "^16.5.3",
-    "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

@@ -2,11 +2,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Fallback2D from "@/components/Fallback2D";
+import Logo from "@/components/Logo";
 import { useMotionPrefs } from "@/components/motion-context";
-import { newJourney, type Tier } from "@/lib/journey";
+import { newJourney, type Pattern, type Tier } from "@/lib/journey";
 import { detectGl } from "@/lib/motion";
 
-const Yard = dynamic(() => import("@/components/Yard"), { ssr: false });
+const Loom = dynamic(() => import("@/components/Loom"), { ssr: false });
 
 const CMD = "npx skills add scorpioboyznex/immersive-web-skills";
 const REPO = "https://github.com/scorpioboyznex/immersive-web-skills";
@@ -14,47 +15,47 @@ const REPO = "https://github.com/scorpioboyznex/immersive-web-skills";
 const STATIONS = [
   {
     group: "Direct", name: "Art direction",
-    desc: "Kill the template before code. One sentence that fails the swap test, three live references, one bold decision written down. This yard is the decision: cyberpunk in foggy daylight, not another black void.",
-    spec: "Try it: relight the yard. The choice locks.",
+    desc: "Kill the template before code. One sentence that fails the swap test, three live references, one bold decision written down. Here the decision is a loom: the website is woven as cloth, never shown in a browser mockup.",
+    spec: "Try it: change the weave. Plain, twill, satin — the pattern locks.",
   },
   {
     group: "Direct", name: "3D scene",
-    desc: "React Three Fiber with a GPU gate, a kill-switch, and one canvas for the whole page. The scene earns its pixels or it does not ship — drag the tail apart, or split it here.",
-    spec: "9 segments · 1 canvas · DPR capped 1.75 / 1.5",
+    desc: "React Three Fiber with a GPU gate, a kill-switch, and one canvas for the whole page. Every thread, bolt, and hole is procedural — no model files. Pull the loom apart, or explode it here.",
+    spec: "9 bands · 1 canvas · DPR capped 1.75 / 1.5",
   },
   {
     group: "Direct", name: "Motion",
-    desc: "Scroll is the story and one gate runs every moving thing. Pause here and the yard obeys everywhere — idle, glide, shader. Reduced-motion writes final values, never half-animations.",
+    desc: "Scroll is the shuttle pass and one gate runs every moving thing. Pause here and the loom obeys everywhere — idle, glide, shader. Reduced-motion writes final values, never half-animations.",
     spec: "motionAllowed({ reduced, paused, hidden })",
   },
   {
     group: "Build", name: "Shaders",
-    desc: "Custom light for when materials run out of vocabulary. One authored moment, small uniforms, no decorative noise fields. This one draws the contour lines the audit measures.",
-    spec: "Fresnel + contour bands, one uniform clock",
+    desc: "Custom light for when materials run out of vocabulary. The cloth itself is a weave shader; this pass draws contour lines and iridescence across the band being woven.",
+    spec: "Weave maths + contour bands, one uniform clock",
   },
   {
     group: "Build", name: "Performance",
-    desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail; the frame rate is measured on your GPU, never printed from a report.",
+    desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole loom; the frame rate is measured on your GPU, never printed from a report.",
     spec: "Budget targets, not measured results: LCP < 2.0s · CLS < 0.05 · INP < 100ms",
   },
   {
     group: "Build", name: "Mobile 375",
-    desc: "Composed for the thumb at 375px, never shrunk from desktop. Drop the phone frame over this scene: on a real phone the camera reframes portrait and the panel becomes a solid sheet.",
+    desc: "Composed for the thumb at 375px, never shrunk from desktop. Cloth folds instead of breaking: drop the phone frame over this scene, then open it on a real phone — portrait is the composition.",
     spec: "Touch targets at least 44px · DPR cap 1.5",
   },
   {
     group: "Prove", name: "Taste audit",
-    desc: "Real screenshots at 1440 and 375, second eyes, a hard gate. The builder never scores their own work — these are the weights and the gate, not a claimed score.",
+    desc: "Real screenshots at 1440 and 375, second eyes, a hard gate. The builder never scores their own work — these are the tension weights and the gate, not a claimed score.",
     spec: "Gate 7.2 weighted · no axis under 6.8",
   },
   {
     group: "Prove", name: "DESIGN.md",
-    desc: "Type, colour, material, and motion written before components. The contract every later decision answers to — these are this page's actual tokens.",
+    desc: "Type, colour, material, and motion written before components — the pattern card every later pass answers to. These are this page's actual tokens, woven in as the label.",
     spec: "Five colours, one accent, one radius",
   },
   {
     group: "Prove", name: "Ship",
-    desc: "Deploy, review the live render, fix, redeploy. Only then is it final. A build log is not proof, and neither is a screenshot of localhost.",
+    desc: "Deploy, review the live render, fix, redeploy. Only then is it final. A build log is not proof, and neither is a screenshot of localhost. Fill the holes, then cut the cloth free.",
     spec: "Desktop and 375px, every deploy",
   },
 ] as const;
@@ -62,17 +63,18 @@ const STATIONS = [
 const TIERS: { label: string; name: string; note: string }[] = [
   { label: "T0", name: "Blueprint", note: "wireframe drawing" },
   { label: "T1", name: "Flat matte", note: "no reflections" },
-  { label: "T2", name: "Machined steel", note: "dawn environment" },
-  { label: "T3", name: "Frosted glass", note: "transmission skin" },
+  { label: "T2", name: "Black steel", note: "machined frame, woven cloth" },
+  { label: "T3", name: "Frosted glass", note: "smoked, translucent" },
   { label: "T4", name: "Obsidian", note: "blue seams lit" },
 ];
 
-const GROUNDS = ["Dawn fog", "Paper", "Night ink"] as const;
+const PATTERNS = ["Plain weave", "Twill", "Satin"] as const;
 
-function InstallCommand({ large = false }: { large?: boolean }) {
+function InstallLabel({ large = false }: { large?: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
-    <div className={large ? "install install--large" : "install"}>
+    <div className={large ? "label label--large" : "label"}>
+      <Logo size={large ? 40 : 30} tone="ink" />
       <code>
         <span>npx skills add </span>
         <span>scorpioboyznex/immersive-web-skills</span>
@@ -102,14 +104,13 @@ export default function Page() {
   const [active, setActive] = useState(0);
   const [tierUi, setTierUi] = useState<Tier>(2);
   const [tierRender, setTierRender] = useState<Tier>(2);
-  const [ground, setGround] = useState<0 | 1 | 2>(0);
+  const [pattern, setPattern] = useState<Pattern>(1);
   const [split, setSplit] = useState(false);
   const [shader, setShader] = useState(true);
   const [frame375, setFrame375] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
-  const [yardReady, setYardReady] = useState(false);
+  const [loomReady, setLoomReady] = useState(false);
   const [readout, setReadout] = useState({ fps: 0, dpr: 1, software: false });
-  const [dark, setDark] = useState(false);
   const [shipDone, setShipDone] = useState<boolean[]>([true, false, false, false]);
 
   const journey = useRef(newJourney());
@@ -122,11 +123,10 @@ export default function Page() {
     setGl(detectGl(window.location.search).mode === "webgl");
   }, []);
 
-  /* Scroll travel: progress 0 hero · 1–9 stations · 10 finale, from real
+  /* Scroll travel: progress 0 hero · 1–9 passes · 10 finale, from real
      section offsets. The scene damps the camera; stopping scroll stops it. */
   useEffect(() => {
     const onScroll = () => {
-      // Keyframes sit at section centres: hero top = 0, station centred = n.
       const centres = sections.current.map(
         (el) => (el?.offsetTop ?? 0) + (el?.offsetHeight ?? 0) / 2,
       );
@@ -142,9 +142,6 @@ export default function Page() {
           }
         }
       journey.current.progress = progress;
-      // Rail state from the section whose centre is nearest the viewport
-      // centre — deterministic at every scroll position, station 09
-      // included (round-1 audit bug: rail said 01 over the Ship card).
       let nearest = 0;
       let best = Infinity;
       centres.forEach((c, idx) => {
@@ -154,8 +151,6 @@ export default function Page() {
       const station = Math.min(8, Math.max(0, nearest - 1));
       journey.current.active = station;
       setActive((prev) => (prev === station ? prev : station));
-      const isDark = progress > 9.15;
-      setDark((prev) => (prev === isDark ? prev : isDark));
       journey.current.invalidate?.();
     };
     onScroll();
@@ -176,15 +171,14 @@ export default function Page() {
   }, [tierUi, tierRender]);
 
   useEffect(() => {
-    if (ground === 2) setDark(true);
-    else if (journey.current.progress <= 9.15) setDark(false);
-    journey.current.ground = ground;
-    // The shader runs on arrival at station 04 — the frame itself is
+    journey.current.pattern = pattern;
+    // The shader runs on arrival at station 04 — the band itself is
     // the proof, not a button the visitor has not pressed yet.
     journey.current.shader = shader && active === 3;
     journey.current.explodeTarget = split ? 1 : 0;
+    journey.current.tier = tierRender;
     journey.current.invalidate?.();
-  }, [ground, shader, split, active]);
+  }, [pattern, shader, split, active, tierRender]);
 
   /* Live FPS/DPR readout for station 05, sampled from the scene. */
   useEffect(() => {
@@ -201,7 +195,6 @@ export default function Page() {
               software: journey.current.software,
             },
       );
-      // Belt and braces: the rail can never lag the journey state.
       setActive((prev) =>
         prev === journey.current.active ? prev : journey.current.active,
       );
@@ -219,24 +212,23 @@ export default function Page() {
     [reduced],
   );
 
-  useEffect(() => {
-    journey.current.onPick = (station) => goTo(station + 1);
-  }, [goTo]);
-
-  /* Horizontal drag on the hero splits the segments; vertical scroll
-     stays with the browser (touch-action: pan-y). */
+  /* Horizontal drag on the hero pulls the loom layers apart; vertical
+     scroll stays with the browser (touch-action: pan-y). Pointer x also
+     leans the blue thread — a force, not a cursor replacement. */
   const onDown = (e: React.PointerEvent) => {
     if (!gl) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     grab.current = { x: e.clientX };
   };
   const onMove = (e: React.PointerEvent) => {
-    const g = grab.current;
-    if (!g) return;
-    journey.current.explodeTarget = Math.min(
-      1,
-      Math.abs(e.clientX - g.x) / 280,
+    journey.current.pointerX = Math.max(
+      -1,
+      Math.min(1, (e.clientX / window.innerWidth) * 2 - 1),
     );
+    const g = grab.current;
+    if (g) {
+      journey.current.explodeTarget = Math.min(1, Math.abs(e.clientX - g.x) / 280);
+    }
     journey.current.invalidate?.();
   };
   const onUp = () => {
@@ -250,25 +242,25 @@ export default function Page() {
       case 0:
         return (
           <div className="demo">
-            <div className="light-picker" role="group" aria-label="Yard light">
-              {GROUNDS.map((label, g) => (
+            <div className="choice-row" role="group" aria-label="Weave pattern">
+              {PATTERNS.map((label, p) => (
                 <button
                   key={label}
                   type="button"
-                  aria-pressed={ground === g}
+                  aria-pressed={pattern === p}
                   disabled={gl === false}
-                  className={ground === g ? "on" : ""}
-                  onClick={() => setGround(g as 0 | 1 | 2)}
+                  className={pattern === p ? "choice on" : "choice"}
+                  onClick={() => setPattern(p as Pattern)}
                 >
-                  <span className={`light-chip light-chip--${g}`} aria-hidden />
+                  <span className={`weave-chip weave-chip--${p}`} aria-hidden />
                   {label}
                 </button>
               ))}
             </div>
             <p className="demo-note">
               {gl === false
-                ? "3D is off, so the drawing keeps dawn fog. The decision still reads."
-                : `Ground locked: ${GROUNDS[ground].toLowerCase()}. One light decision, carried by every station.`}
+                ? "3D is off, so the elevation keeps its hatching. The decision still reads."
+                : `Pattern locked: ${PATTERNS[pattern].toLowerCase()}. One weave decision, carried by every band.`}
             </p>
           </div>
         );
@@ -282,12 +274,12 @@ export default function Page() {
               disabled={gl === false}
               onClick={() => setSplit(!split)}
             >
-              {split ? "Join the segments" : "Split the segments"}
+              {split ? "Reassemble the loom" : "Explode the loom"}
             </button>
             <p className="demo-note">
               {gl === false
-                ? "3D is off — the blueprint shows all nine segments and their seams."
-                : "Exploded view along the spine. Clicking any segment travels to its station."}
+                ? "3D is off — the elevation shows frame, warp, cloth, and card in one drawing."
+                : "Frame, warp, cloth, and pattern card separate along their axes. One canvas, instanced threads."}
             </p>
           </div>
         );
@@ -329,7 +321,7 @@ export default function Page() {
             <p className="demo-note">
               {gl === false
                 ? "3D is off, so no shader runs. The fallback is a drawing, not a black box."
-                : "The active segment wears fresnel + contour bands. Palette from DESIGN.md tokens, never invented in GLSL."}
+                : "Contour bands and iridescence across the active band. Palette from DESIGN.md tokens, never invented in GLSL."}
             </p>
           </div>
         );
@@ -343,7 +335,7 @@ export default function Page() {
                   type="button"
                   aria-pressed={tierUi === ti}
                   disabled={gl === false}
-                  className={gl !== false && tierUi === ti ? "on" : ""}
+                  className={gl !== false && tierUi === ti ? "tier on" : "tier"}
                   onClick={() => setTierUi(ti as Tier)}
                 >
                   <span className={`tier-chip tier-chip--${ti}`} aria-hidden />
@@ -355,7 +347,7 @@ export default function Page() {
             </div>
             <p className="readout" aria-live="polite">
               {gl === false
-                ? "3D off, blueprint shown. Tier switcher disabled, nothing to render."
+                ? "3D off, elevation shown. Tier switcher disabled, nothing to render."
                 : readout.software
                   ? `tier ${TIERS[tierUi].label} ${TIERS[tierUi].name.toLowerCase()} · software renderer here, so no fps is claimed · dpr ${readout.dpr.toFixed(2)}`
                   : readout.fps >= 24
@@ -397,15 +389,16 @@ export default function Page() {
             ).map(([label, weight]) => (
               <div className="audit-row" key={label}>
                 <span>{label}</span>
-                <span className="audit-bar" aria-hidden>
+                <span className="audit-thread" aria-hidden>
                   <span style={{ width: `${weight * 2.5}%` }} />
+                  <i />
                 </span>
                 <strong>{weight}%</strong>
               </div>
             ))}
             <p className="demo-note">
-              Awwwards weights. Fundamentals carry 70% — effects without type
-              and clarity are shiny slop.
+              Awwwards weights as thread tension. Fundamentals carry 70% —
+              effects without type and clarity are shiny slop.
             </p>
           </div>
         );
@@ -415,20 +408,16 @@ export default function Page() {
             <div className="swatches">
               {(
                 [
-                  ["fog", "#D9E1EC"],
-                  ["paper", "#EFF3F8"],
-                  ["ink", "#0B1220"],
-                  ["steel", "#46566E"],
-                  ["concrete", "#93A3B8"],
-                  ["lamp", "#1E6BFF"],
+                  ["ink", "#070B12"],
+                  ["graphite", "#131B28"],
+                  ["bone", "#EDE8DC"],
+                  ["silver", "#9AA7B8"],
+                  ["steel", "#5B6B82"],
+                  ["thread", "#2E7CF6"],
                 ] as const
               ).map(([name, hex]) => (
                 <span className="swatch" key={name}>
-                  <span
-                    className="swatch-chip"
-                    style={{ background: hex }}
-                    aria-hidden
-                  />
+                  <span className="swatch-chip" style={{ background: hex }} aria-hidden />
                   {name}
                   <br />
                   {hex}
@@ -436,8 +425,8 @@ export default function Page() {
               ))}
             </div>
             <p className="specimen">
-              Archivo condensed carries the yard signage; the grotesk body
-              stays quiet. Glow stays under ten percent of the surface.
+              Bricolage Grotesque carries the signage; Archivo stays quiet.
+              The blue thread stays under ten percent of the surface.
             </p>
           </div>
         );
@@ -451,7 +440,7 @@ export default function Page() {
               "Redeploy, review again — then final",
             ].map((step, si) => (
               <label className="ship-step" key={step}>
-                <span className="ship-num" aria-hidden>{si + 1}</span>
+                <span className={shipDone[si] ? "ship-hole done" : "ship-hole"} aria-hidden />
                 <input
                   type="checkbox"
                   checked={shipDone[si]}
@@ -470,27 +459,27 @@ export default function Page() {
   };
 
   return (
-    <main className={`${gl === false ? "gl0" : ""} ${dark ? "is-dark" : ""}`}>
-      {/* One fixed yard behind everything; silhouette poster paints first. */}
-      <div className="yard" aria-hidden>
+    <main className={gl === false ? "gl0" : ""}>
+      {/* One fixed loom behind everything; elevation poster paints first. */}
+      <div className="stage" aria-hidden>
         {gl === true ? (
           <>
-            <div className={yardReady ? "poster poster--gone" : "poster"}>
+            <div className={loomReady ? "poster poster--gone" : "poster"}>
               <Fallback2D poster />
             </div>
             <div
-              className="yard-canvas"
+              className="stage-canvas"
               ref={(el) => {
-                if (el && !yardReady) {
+                if (el && !loomReady) {
                   const check = () => {
-                    if (el.querySelector("canvas")) setYardReady(true);
+                    if (el.querySelector("canvas")) setLoomReady(true);
                     else window.setTimeout(check, 120);
                   };
                   check();
                 }
               }}
             >
-              <Yard journey={journey} frozen={frozen} tier={tierRender} />
+              <Loom journey={journey} frozen={frozen} tier={tierRender} />
             </div>
           </>
         ) : gl === false ? (
@@ -511,7 +500,10 @@ export default function Page() {
       )}
 
       <header className="top">
-        <span className="wordmark">immersive-web-skills</span>
+        <span className="wordmark">
+          <Logo size={30} />
+          immersive-web-skills
+        </span>
         <nav className="top-actions" aria-label="Page">
           <button
             type="button"
@@ -525,7 +517,7 @@ export default function Page() {
             {reduced ? "Motion reduced" : paused ? "Resume" : "Pause"}
             <span className="top-btn-wide">{" motion"}</span>
           </button>
-          <a className="top-btn" href={REPO}>
+          <a className="top-btn top-btn--gh" href={REPO}>
             GitHub
           </a>
           <button
@@ -538,18 +530,19 @@ export default function Page() {
         </nav>
       </header>
 
+      {/* Rail = the pattern card: nine holes filling blue as you weave. */}
       <nav className="rail" aria-label="Stations">
         {STATIONS.map((s, i) => (
           <button
             key={s.name}
             type="button"
-            className={active === i ? "rail-btn on" : "rail-btn"}
+            className={active === i ? "rail-btn on" : i < active ? "rail-btn done" : "rail-btn"}
             aria-label={`Station ${i + 1}: ${s.name}`}
             aria-current={active === i ? "true" : undefined}
             onClick={() => goTo(i + 1)}
           >
+            <span className="rail-hole" aria-hidden />
             <span className="rail-num">{String(i + 1).padStart(2, "0")}</span>
-            <span className="rail-tick" aria-hidden />
           </button>
         ))}
         <span className="rail-count" aria-hidden>
@@ -557,10 +550,7 @@ export default function Page() {
         </span>
       </nav>
 
-      <section
-        className="hero"
-        ref={(el) => { sections.current[0] = el; }}
-      >
+      <section className="hero" ref={(el) => { sections.current[0] = el; }}>
         <div
           className="drag-layer"
           onPointerDown={onDown}
@@ -570,18 +560,22 @@ export default function Page() {
           aria-hidden
         />
         <div className="hero-copy">
-          <h1>A 3D website that survives a phone.</h1>
+          <h1>
+            <span>Weave a</span>
+            <span>website</span>
+            <span>in space.</span>
+          </h1>
           <p className="lede">
-            Nine lean skills teach any AI to art-direct, build, and audit an
-            immersive site. This page is the proof: scroll to travel the
-            tail, one segment per skill.
+            Nine skills. Any AI. One pattern card. Scroll runs the shuttle:
+            each pass weaves one skill into the cloth, until the label is
+            the install command.
           </p>
-          <InstallCommand />
+          <InstallLabel />
           <p className="hero-hint">
             {gl === false
-              ? "3D is off here — the whole machine is a technical drawing and every word still reads. "
-              : "Drag the tail sideways to split it. "}
-            Scroll: 01 → 09, then the sting plants the command.
+              ? "3D is off here — the loom is a technical elevation and every word still reads. "
+              : "Drag sideways to pull the loom apart. "}
+            Scroll: nine passes, then cut it free.
           </p>
         </div>
         <div className="scroll-cue" aria-hidden>
@@ -594,25 +588,21 @@ export default function Page() {
       {STATIONS.map((s, i) => (
         <section
           key={s.name}
-          className={`station ${i % 2 === 0 ? "station--left" : "station--right"} station--v${i % 3} station--s${i}${i === 3 || i === 8 ? " station--dark" : ""}`}
+          className={`station ${i % 2 === 0 ? "station--left" : "station--right"}`}
           aria-label={`Station ${i + 1}: ${s.name}`}
           ref={(el) => { sections.current[i + 1] = el; }}
         >
-          <article className="panel">
-            <div className="panel-head">
-              <span className="panel-num" aria-hidden>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h2>{s.name}</h2>
-                <p className="panel-group">
-                  {s.group} — station {i + 1} of nine
-                </p>
-              </div>
-            </div>
-            <p className="panel-desc">{s.desc}</p>
+          <span className="station-ghost" aria-hidden>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <article className="station-copy">
+            <p className="station-group">
+              {s.group} — pass {i + 1} of nine
+            </p>
+            <h2>{s.name}</h2>
+            <p className="station-desc">{s.desc}</p>
             {demo(i)}
-            <p className="panel-spec">{s.spec}</p>
+            <p className="station-spec">{s.spec}</p>
           </article>
         </section>
       ))}
@@ -623,14 +613,15 @@ export default function Page() {
         aria-label="Install"
       >
         <div className="finale-copy">
-          <h2>Plant the command.</h2>
+          <Logo size={54} />
+          <h2>Cut it free.</h2>
           <p>
-            Claude, Codex, Cursor, Antigravity, Copilot, Gemini. One command,
-            nine skills, art direction first. This starter is MIT; GSAP, used
-            by the motion skill, is under GreenSock&rsquo;s Standard License,
-            not MIT.
+            Claude, Codex, Cursor, Antigravity, Copilot, Gemini. One pattern
+            card, nine skills, art direction first. This starter is MIT;
+            GSAP, used by the motion skill, is under GreenSock&rsquo;s
+            Standard License, not MIT.
           </p>
-          <InstallCommand large />
+          <InstallLabel large />
           <a className="repo" href={REPO}>
             github.com/scorpioboyznex/immersive-web-skills
           </a>
@@ -638,6 +629,18 @@ export default function Page() {
       </section>
 
       <footer className="footer">
+        <div className="footer-index">
+          <Logo size={72} />
+          <ol>
+            {STATIONS.map((s, i) => (
+              <li key={s.name}>
+                <button type="button" onClick={() => goTo(i + 1)}>
+                  <span>{String(i + 1).padStart(2, "0")}</span> {s.name}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className="footer-mark" aria-hidden>
           immersive-web-skills
         </p>
@@ -646,7 +649,7 @@ export default function Page() {
           <span className="footer-links">
             <a href={REPO}>GitHub</a>
             <a href="/llms.txt">llms.txt</a>
-            <a href="/?gl=0">?gl=0 blueprint</a>
+            <a href="/?gl=0">?gl=0 elevation</a>
           </span>
         </div>
       </footer>

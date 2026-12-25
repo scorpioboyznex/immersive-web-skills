@@ -1,10 +1,13 @@
 # immersive-web-skills
 
 > Nine lean agent skills that teach any AI to art-direct, build, and audit an
-> immersive 3D website that survives a phone. This starter is the living proof:
-> a dawn test yard where scrolling drives the camera along a nine-segment
-> matte-steel scorpion tail, one station per skill, in Next.js + React Three
-> Fiber with tiered WebGL gates.
+> immersive 3D website that survives a phone. This starter is the living
+> proof: a monumental loom in a dark room weaving a website in space —
+> nine threads, nine punched pattern cards, one blue thread — where every
+> scroll runs one shuttle pass that weaves one skill into the cloth, until
+> the cloth is cut free and its label is the install command. Next.js +
+> React Three Fiber, one procedural canvas, tiered WebGL gates, no model,
+> HDRI, or texture files.
 
 ## The nine skills
 01 art-direction — concept before code, one bold decision
@@ -22,4 +25,6 @@ npx skills add scorpioboyznex/immersive-web-skills
 
 ## Starter
 cd starter && npm install && npm run dev
-Append ?gl=0 to force the 2D silhouette fallback; ?gl=1 forces WebGL for QA.
+Append ?gl=0 to force the 2D loom-elevation fallback; ?gl=1 forces WebGL for QA.
+Licence: MIT. GSAP (skill 03, not used in the starter) is under GreenSock's
+Standard License, not MIT.

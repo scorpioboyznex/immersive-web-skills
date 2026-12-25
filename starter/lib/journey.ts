@@ -1,25 +1,26 @@
 /**
- * Shared mutable state between the DOM page and the fixed 3D yard.
- * Scroll writes `progress` (0 hero · 1–9 stations · 10 finale); the scene
- * reads it every frame and damps the camera along the tail. Nothing here
+ * Shared mutable state between the DOM page and the fixed loom scene.
+ * Scroll writes `progress` (0 hero · 1–9 passes · 10 finale); the scene
+ * reads it every frame and damps the camera along the cloth. Nothing here
  * triggers React renders — UI state lives in the page, this is the wire.
  */
 export type Tier = 0 | 1 | 2 | 3 | 4;
+export type Pattern = 0 | 1 | 2; // plain · twill · satin
 
 export interface JourneyState {
-  /** Continuous scroll position across keyframes: 0 hero, 1–9 stations, 10 finale. */
+  /** Continuous scroll position: 0 hero, 1–9 stations, 10 finale. */
   progress: number;
   /** Station nearest the viewport centre, 0–8. */
   active: number;
   tier: Tier;
-  /** 0 = segments joined, 1 = split apart (drag / station 02). */
+  /** 0 = loom assembled, 1 = layers exploded (drag / station 02). */
   explodeTarget: number;
-  /** Ground light chosen at station 01: 0 dawn fog, 1 paper, 2 night ink. */
-  ground: 0 | 1 | 2;
-  /** Station 04: shader skin on the active segment. */
+  /** Weave pattern chosen at station 01. */
+  pattern: Pattern;
+  /** Station 04: contour/iridescence shader on the active band. */
   shader: boolean;
-  /** Segment under the pointer, -1 for none. */
-  hover: number;
+  /** Pointer x in -1..1 (desktop hero); the blue thread leans toward it. */
+  pointerX: number;
   /** Measured frame rate, written by the scene for station 05. */
   fps: number;
   /** Effective device pixel ratio, written by the scene. */
@@ -28,8 +29,6 @@ export interface JourneyState {
   software: boolean;
   /** Scene registers its invalidate so scroll can wake a demand frameloop. */
   invalidate: (() => void) | null;
-  /** Page registers station navigation for segment clicks. */
-  onPick: ((station: number) => void) | null;
 }
 
 export const newJourney = (): JourneyState => ({
@@ -37,12 +36,11 @@ export const newJourney = (): JourneyState => ({
   active: 0,
   tier: 2,
   explodeTarget: 0,
-  ground: 0,
+  pattern: 1,
   shader: false,
-  hover: -1,
+  pointerX: 0,
   fps: 0,
   dpr: 1,
   software: false,
   invalidate: null,
-  onPick: null,
 });
