@@ -35,7 +35,7 @@ const STATIONS = [
   {
     group: "Build", name: "Performance",
     desc: "Budgets that survive a mid-range phone, not a keynote. Switch the render tier of the whole tail; the frame rate is measured on your GPU, never printed from a report.",
-    spec: "LCP under 2.0s · CLS under 0.05 · INP under 100ms",
+    spec: "Targets, measured on the live deploy: LCP < 2.0s · CLS < 0.05 · INP < 100ms",
   },
   {
     group: "Build", name: "Mobile 375",
@@ -104,7 +104,7 @@ export default function Page() {
   const [tierRender, setTierRender] = useState<Tier>(2);
   const [ground, setGround] = useState<0 | 1 | 2>(0);
   const [split, setSplit] = useState(false);
-  const [shader, setShader] = useState(false);
+  const [shader, setShader] = useState(true);
   const [frame375, setFrame375] = useState(false);
   const [gl, setGl] = useState<boolean | null>(null);
   const [yardReady, setYardReady] = useState(false);
@@ -179,10 +179,12 @@ export default function Page() {
     if (ground === 2) setDark(true);
     else if (journey.current.progress <= 9.15) setDark(false);
     journey.current.ground = ground;
-    journey.current.shader = shader;
+    // The shader runs on arrival at station 04 — the frame itself is
+    // the proof, not a button the visitor has not pressed yet.
+    journey.current.shader = shader && active === 3;
     journey.current.explodeTarget = split ? 1 : 0;
     journey.current.invalidate?.();
-  }, [ground, shader, split]);
+  }, [ground, shader, split, active]);
 
   /* Live FPS/DPR readout for station 05, sampled from the scene. */
   useEffect(() => {
@@ -242,7 +244,7 @@ export default function Page() {
       case 0:
         return (
           <div className="demo">
-            <div className="seg-control" role="group" aria-label="Yard light">
+            <div className="light-picker" role="group" aria-label="Yard light">
               {GROUNDS.map((label, g) => (
                 <button
                   key={label}
@@ -252,6 +254,7 @@ export default function Page() {
                   className={ground === g ? "on" : ""}
                   onClick={() => setGround(g as 0 | 1 | 2)}
                 >
+                  <span className={`light-chip light-chip--${g}`} aria-hidden />
                   {label}
                 </button>
               ))}
@@ -337,6 +340,7 @@ export default function Page() {
                   className={gl !== false && tierUi === ti ? "on" : ""}
                   onClick={() => setTierUi(ti as Tier)}
                 >
+                  <span className={`tier-chip tier-chip--${ti}`} aria-hidden />
                   <span className="tier-label">{t.label}</span>
                   <span className="tier-name">{t.name}</span>
                   <span className="tier-note">{t.note}</span>
@@ -441,6 +445,7 @@ export default function Page() {
               "Redeploy, review again — then final",
             ].map((step, si) => (
               <label className="ship-step" key={step}>
+                <span className="ship-num" aria-hidden>{si + 1}</span>
                 <input
                   type="checkbox"
                   checked={shipDone[si]}
@@ -588,17 +593,16 @@ export default function Page() {
           ref={(el) => { sections.current[i + 1] = el; }}
         >
           <article className="panel">
-            <span className="panel-ghost" aria-hidden>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <p className="panel-group">
-              {s.group} · {String(i + 1).padStart(2, "0")} of 09
-            </p>
             <div className="panel-head">
               <span className="panel-num" aria-hidden>
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <h2>{s.name}</h2>
+              <div>
+                <h2>{s.name}</h2>
+                <p className="panel-group">
+                  {s.group} — station {i + 1} of nine
+                </p>
+              </div>
             </div>
             <p className="panel-desc">{s.desc}</p>
             {demo(i)}

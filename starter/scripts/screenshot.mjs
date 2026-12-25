@@ -64,57 +64,58 @@ const browser = await chromium.launch({
 });
 
 const only = process.env.ONLY?.split(",").filter(Boolean);
-for (const shot of only ? shots.filter((s) => only.includes(s.name)) : shots) {
-  const page = await browser.newPage({
-    viewport: { width: shot.width, height: shot.height },
-    deviceScaleFactor: 1,
-  });
-  const errors = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(shot.url, { waitUntil: "networkidle" });
-  if (shot.url.includes("gl=1")) {
-    await page.waitForSelector(".yard canvas", { timeout: 60000 });
-  } else {
-    // ?gl=0: wait until the fallback state is committed, not the poster.
-    await page.waitForSelector("main.gl0", { timeout: 60000 });
+const page = await browser.newPage({ deviceScaleFactor: 1 });
+const errors = [];
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+page.on("pageerror", (e) => errors.push(String(e)));
+let currentUrl = "";
+let currentMobile = null;
+for (const shot of only ? shots.filter((x) => only.includes(x.name)) : shots) {
+  errors.length = 0;
+  await page.setViewportSize({ width: shot.width, height: shot.height });
+  // Reload when crossing the mobile breakpoint: the canvas reads
+  // window.innerWidth at mount (fov, dpr, camera keys), so a resized
+  // desktop page is not a phone.
+  if (shot.url !== currentUrl || (shot.width < 640) !== currentMobile) {
+    await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 120000 });
+    currentUrl = shot.url;
+    currentMobile = shot.width < 640;
+    if (shot.url.includes("gl=1")) {
+      await page.waitForSelector(".yard canvas", { timeout: 60000 });
+    } else {
+      await page.waitForSelector("main.gl0", { timeout: 60000 });
+    }
+    await page.waitForTimeout(1800);
   }
-  await page.waitForTimeout(2000);
-  if (shot.at > 0) {
-    await page.evaluate((index) => {
-      const sections = document.querySelectorAll("main > section");
-      const el = sections[index];
-      if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
-    }, shot.at);
-    // Camera glide + material settle on the software renderer. Motion is
-    // NOT paused for the shot: the header must read as a first visitor
-    // sees it ("Pause motion"), and damping runs on real elapsed time.
-    await page.waitForTimeout(3400);
-    // The rail must show the station being shot — wait for React to commit
-    // it on the starved software renderer instead of photographing lag.
+  await page.evaluate((index) => {
+    const sections = document.querySelectorAll("main > section");
+    const el = sections[index];
+    if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
+  }, shot.at);
+  await page.waitForTimeout(shot.at > 0 ? 3000 : 1200);
+  if (shot.at > 0 && shot.url.includes("gl=1")) {
     const want = String(Math.min(shot.at, 9)).padStart(2, "0");
     await page.waitForFunction(
       (w) => document.querySelector(".rail-btn.on .rail-num")?.textContent === w,
-      want,
-      { timeout: 60000 },
+      want, { timeout: 30000 },
     ).catch(() => console.log(`${shot.name} rail-wait timeout (want ${want})`));
   }
-  await page.waitForTimeout(600);
-  // CDP capture directly: page.screenshot() waits for a stable frame,
-  // which a 1fps software renderer may not offer for minutes.
+  if (shot.at === 10) {
+    await page.waitForSelector("main.is-dark", { timeout: 30000 })
+      .catch(() => console.log(`${shot.name} dark-wait timeout`));
+    await page.waitForTimeout(900);
+  }
+  await page.waitForTimeout(500);
   const cdp = await page.context().newCDPSession(page);
   const { data } = await cdp.send("Page.captureScreenshot", {
-    format: "png",
-    fromSurface: false,
+    format: "png", fromSurface: false,
   });
   await writeFile(join(OUT, PREFIX + shot.name), Buffer.from(data, "base64"));
   console.log(
     `${PREFIX + shot.name}  console-errors=${errors.length}${errors.length ? " :: " + errors.join(" | ") : ""}`,
   );
-  await page.close();
 }
+await page.close();
 
 await browser.close();
 console.log("done ->", OUT);

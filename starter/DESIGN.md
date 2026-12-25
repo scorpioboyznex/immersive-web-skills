@@ -1,4 +1,4 @@
-# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 2, 25 Dec 2026)
+# DESIGN.md — immersive-web-skills starter / showcase (rebuild round 3, 25 Dec 2026)
 
 ## Concept (one sentence, allowed to fail)
 A dawn test yard: a three-storey matte-steel scorpion tail arcs over wet
@@ -126,3 +126,31 @@ not a claimed score — the builder never scores their own work). Live FPS/DPR
 readout is measured, not printed. No testimonials, no invented metrics.
 Licence note is exact: this starter is MIT; GSAP (used by skill 03) is under
 GreenSock's Standard License, not MIT — the page says so.
+
+## Round 3 (25 Dec 2026, after independent audit 7.26)
+- Segment sculpted, not assembled: curved superellipse shield section,
+  smooth-shaded indexed sweep; three overlapping armour shingles per
+  segment (raised rear lip, machined chamfer, tucked front edge) over a
+  dark core; overlapping deck/cheek plates; hex bolts seated on washer
+  discs sunk into the plate; emissive seam recessed in the joint groove
+  (no tape tab); bellows joints close every gap.
+- Telson is a curved blade tapering to a point (elliptical section,
+  flattened), emissive needle at the tip. Finale light spreads: radial
+  pool + gradient streak, alpha to zero on every edge — no decal
+  rectangle; ground env reflection and paint dim with the night so no
+  bright leak fights the finale.
+- Yard is a place: hangars with cladding seams, window strips (some
+  lit), parapets, roof plant, ribbed doors; chain-link fence; lamps
+  with bases/arms/heads kept out of the text zone; jersey barriers,
+  barrels, cones; wet patches holding the sky; sky shader dithered
+  against banding.
+- Station composition is subject-first: smaller sign panels (solid
+  number block, no ghost numeral, no mono eyebrow), camera frames the
+  active segment whole in the free half, right panels clear the rail,
+  rail carries its own scrim. Controls are yard instruments: light
+  swatches, material chips per tier, numbered ship steps.
+- Contour shader runs on arrival at station 04 — the frame proves the
+  claim. Budget numbers labelled as targets measured on the live deploy.
+- Mobile: hero yaws the arc so base–busur–sting share one portrait
+  frame; station sheet capped at 52svh with the segment riding in the
+  top half; ?gl=0 annotations sized to read at 375px.
